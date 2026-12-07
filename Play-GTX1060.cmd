@@ -32,5 +32,37 @@ if not defined VICTORY_LIBRARY_IDLE_MS set "VICTORY_LIBRARY_IDLE_MS=15000"
 rem --- Frame generation (Lossless Scaling): cap a little under the FPS F3 shows ---
 rem   set VICTORY_FPS_CAP=3   (0 = no cap)
 
+rem --- Pipelines compiled before the game starts (as larp's "Compiling pipelines") ---
+rem Every run writes down the pipelines the title creates and the ones it draws with
+rem (VICTORY_PIPELINE_BOOK). Before the next start those are compiled here, in
+rem processes of their own, so the driver's cache has them and the game does not
+rem stall on them. Done once per driver or emulator update; later starts skip it.
+rem   VICTORY_WARM=used (default): the ones earlier runs drew with
+rem   VICTORY_WARM=all: every pipeline the title ever created (tens of thousands, long)
+rem   VICTORY_WARM=0: skip
+rem --- Run as victory-gtx.exe: the NVIDIA driver ships a profile of its own for any
+rem "victory.exe" (another game), which refuses the shader heap setting. Under this
+rem name `victory-gtx.exe nv-profile --mb 1024` (administrator prompt) applies. ---
+if not defined VICTORY_EXE if exist "%~dp0target\release\victory.exe" (
+  copy /y "%~dp0target\release\victory.exe" "%~dp0target\release\victory-gtx.exe" >nul
+  set "VICTORY_EXE=%~dp0target\release\victory-gtx.exe"
+)
+
+if not defined VICTORY_PIPELINE_BOOK set "VICTORY_PIPELINE_BOOK=1"
+if not defined VICTORY_WARM set "VICTORY_WARM=used"
+if not defined VICTORY_CACHE_DIR set "VICTORY_CACHE_DIR=%LOCALAPPDATA%\VIctory\cache-pareto"
+set "warm_exe=%~dp0target\release\victory.exe"
+if defined VICTORY_EXE set "warm_exe=%VICTORY_EXE%"
+if /i "%VICTORY_WARM%"=="0" goto :warm_done
+if not exist "%warm_exe%" goto :warm_done
+if not exist "%VICTORY_CACHE_DIR%\pipelines\known-pipelines.bin" goto :warm_done
+echo [VIctory GTX] Compiling the pipelines earlier runs used (VICTORY_WARM=%VICTORY_WARM%)...
+if /i "%VICTORY_WARM%"=="all" (
+  "%warm_exe%" warm
+) else (
+  "%warm_exe%" warm --used
+)
+:warm_done
+
 call "%~dp0Play-6GB.cmd" %*
 exit /b %errorlevel%

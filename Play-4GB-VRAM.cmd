@@ -55,6 +55,8 @@ echo [VIctory LITE] Game folder: "%VICTORY_GAME_DIR%"
 
 set "runner=%~dp0target\release\victory.exe"
 if not exist "%runner%" set "runner=%~dp0victory.exe"
+rem VICTORY_EXE: another build, e.g. target\diag\victory.exe (diagnostics)
+if defined VICTORY_EXE set "runner=%VICTORY_EXE%"
 if not exist "%runner%" goto :missing_runner
 goto :have_runner
 

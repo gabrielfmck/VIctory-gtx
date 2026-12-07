@@ -4,7 +4,6 @@
 //! the driver, barycentrics; the title draws most of its world with mesh
 //! programs, so on such a card it shows the sky and particles alone.
 
-use windows::Win32::Graphics::Direct3D::*;
 use windows::Win32::Graphics::Direct3D12::*;
 use windows::Win32::Graphics::Dxgi::*;
 

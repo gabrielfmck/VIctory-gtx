@@ -136,3 +136,19 @@ realistic aim.
 - [ ] Barycentrics for vertex + pixel pipelines (a geometry stage).
 - [ ] Performance: culling and compaction in the compute pass, a ring
       instead of one buffer used a pair at a time, batches of mesh draws.
+
+## Ideas taken from larp (iceboerg00/larp-amd)
+
+larp does not support Pascal (its docs list GTX 10xx as unsupported). Two of
+its pieces help here anyway:
+
+- **Pipelines compiled before play.** larp's "Compiling pipelines N / 91224"
+  screen compiles, at the menu, the pipelines that earlier runs recorded. It
+  downloads nothing: compiled pipelines belong to one GPU and driver. Here the
+  same is `VICTORY_PIPELINE_BOOK=1` (records them) plus `victory warm`
+  (compiles them in child processes). `Play-GTX1060.cmd` turns the record on
+  and runs `warm --used` before each start (`VICTORY_WARM=used|all|0`).
+- **NVIDIA shader heap.** The driver keeps compiled shader code in a 512 MiB
+  heap by default; when it fills, the device is removed (`0x887A0005`).
+  `victory nv-profile --mb 1024` (administrator prompt) sets driver setting
+  `0x001ABC0F` for `victory.exe` (ported from larp / Darner, GPL-3.0-or-later).

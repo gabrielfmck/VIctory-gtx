@@ -1,8 +1,10 @@
 //! The vertex program that draws what a mesh program translated as a
 //! compute program stored (a host without mesh shaders, [`super::MeshLayout`]).
 //!
-//! The draw is a non-indexed triangle list of `groups × max_primitives × 3`
-//! vertices. Vertex `n` is corner `n % 3` of primitive `n / 3`. It reads
+//! The draw is a non-indexed triangle list of `max_primitives × 3` vertices
+//! an instance, one instance a thread group (so an indirect dispatch's group
+//! count is the instance count). Vertex `n` of instance `g` is corner
+//! `n % 3` of primitive `n / 3` of group `g`. It reads
 //! that primitive's vertex index from the record of its thread group, then
 //! that vertex's outputs, and writes them as the pixel program reads them:
 //! its outputs are the pixel program's inputs, register for register,
@@ -137,30 +139,33 @@ fn build(layout: &MeshLayout, ps_inputs: &[SigElement]) -> Result<Vec<u8>, Shade
         .collect();
 
     let mut s = Shader::new(false);
-    s.inputs = vec![SigElement {
-        name: "SV_VertexID".into(),
+    let id_input = |name: &str, kind: u8, row: u32| SigElement {
+        name: name.into(),
         index: 0,
-        kind: 1,
+        kind,
         comp: 5,
         interp: 0,
-        row: Some(0),
+        row: Some(row),
         col: 0,
         cols: 1,
         usage: 1,
         half: false,
-    }];
+    };
+    s.inputs = vec![id_input("SV_VertexID", 1, 0), id_input("SV_InstanceID", 2, 1)];
     let b = s.entry;
     let i32t = s.t.i32;
     let k = |s: &mut Shader, v: u32| s.m.i32(v);
 
     let args = [k(&mut s, 0), k(&mut s, 0), s.m.i8(0), s.m.undef(i32t)];
     let vertex = s.op(b, "loadInput.i32", Attr::ReadNone, i32t, 4, &args);
+    let args = [k(&mut s, 1), k(&mut s, 0), s.m.i8(0), s.m.undef(i32t)];
+    let group = s.op(b, "loadInput.i32", Attr::ReadNone, i32t, 4, &args);
     let three = k(&mut s, 3);
-    let prim = s.m.bin(b, Bin::UDiv, vertex, three);
+    let p = s.m.bin(b, Bin::UDiv, vertex, three);
     let corner = s.m.bin(b, Bin::URem, vertex, three);
+    // (Past the group's primitives: none of a draw of max_primitives × 3.)
     let maxp = k(&mut s, layout.max_primitives);
-    let group = s.m.bin(b, Bin::UDiv, prim, maxp);
-    let p = s.m.bin(b, Bin::URem, prim, maxp);
+    let p = s.m.bin(b, Bin::URem, p, maxp);
     let gd = k(&mut s, layout.group_dwords());
     let base = s.m.bin(b, Bin::Mul, group, gd);
 

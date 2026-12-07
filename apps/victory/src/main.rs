@@ -12,6 +12,8 @@ mod shader;
 mod translate;
 #[cfg(windows)]
 mod warm;
+#[cfg(windows)]
+mod nvprofile;
 
 use std::path::PathBuf;
 
@@ -260,6 +262,21 @@ enum Command {
     /// need (mesh shaders, barycentrics, shader model...).
     #[cfg(windows)]
     Caps,
+    /// Inspect or set NVIDIA's shader heap (driver setting `0x001ABC0F`) to
+    /// 1024 or 2048 MiB, against `0x887A0005` device-removed crashes once
+    /// the driver's default 512 MiB fills.
+    #[cfg(windows)]
+    NvProfile {
+        /// Set the shader heap to 1024 or 2048 MiB (administrator prompt).
+        #[arg(long, value_name = "MB")]
+        mb: Option<u32>,
+        /// Remove the "VIctory (shader heap)" profile (administrator prompt).
+        #[arg(long)]
+        remove: bool,
+        /// More executable names besides `victory.exe`.
+        #[arg(long = "exe", value_name = "EXE")]
+        exes: Vec<String>,
+    },
 }
 
 #[derive(Clone, Copy, ValueEnum)]
@@ -344,6 +361,20 @@ fn main() -> Result<()> {
         #[cfg(all(windows, feature = "diagnostics"))]
         Command::Replay(options) => replay::run(options),
         Command::Config => show_config(),
+        #[cfg(windows)]
+        Command::NvProfile { mb, remove, exes } => {
+            let own = std::env::current_exe()
+                .ok()
+                .and_then(|p| p.file_name().map(|n| n.to_string_lossy().into_owned()));
+            let names = nvprofile::exe_names(own.as_deref(), &exes);
+            if remove {
+                nvprofile::remove()
+            } else if let Some(mb) = mb {
+                nvprofile::install(mb, &names)
+            } else {
+                nvprofile::status(&names)
+            }
+        }
         #[cfg(windows)]
         Command::Caps => {
             for (name, value, enough) in victory_gpu::caps::report() {
