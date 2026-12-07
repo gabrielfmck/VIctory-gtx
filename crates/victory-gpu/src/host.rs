@@ -1080,6 +1080,34 @@ fn create() -> windows::core::Result<Host> {
             let amd = crate::indirect::amd(&device);
             victory_shader::emit::set_host_rdna(amd && o1.WaveLaneCountMin == 32 && o1.WaveLaneCountMax == 64);
         }
+        // Mesh shaders and barycentrics (none on GTX 10xx): without them the
+        // translator makes mesh programs compute programs and barycentrics an
+        // ordinary input (`victory_shader::emit::set_host_mesh`).
+        // `VICTORY_MESH_FALLBACK=1` / `VICTORY_BARY_FALLBACK=1` take that
+        // path on any card, to compare.
+        {
+            let mut o7 = D3D12_FEATURE_DATA_D3D12_OPTIONS7::default();
+            let mesh = device
+                .CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS7, (&raw mut o7).cast(), size_of_val(&o7) as u32)
+                .is_ok()
+                && o7.MeshShaderTier != D3D12_MESH_SHADER_TIER_NOT_SUPPORTED
+                && !crate::switch::on("VICTORY_MESH_FALLBACK");
+            let mut o3 = D3D12_FEATURE_DATA_D3D12_OPTIONS3::default();
+            let bary = device
+                .CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS3, (&raw mut o3).cast(), size_of_val(&o3) as u32)
+                .is_ok()
+                && o3.BarycentricsSupported.as_bool()
+                && !crate::switch::on("VICTORY_BARY_FALLBACK");
+            victory_shader::emit::set_host_mesh(mesh);
+            victory_shader::emit::set_host_barycentrics(bary);
+            if !mesh || !bary {
+                tracing::warn!(
+                    mesh_shaders = mesh,
+                    barycentrics = bary,
+                    "host fallbacks: mesh programs run as compute + a replay vertex stage, barycentrics come from the vertex stage"
+                );
+            }
+        }
         let messages = debug
             .then(|| device.cast::<ID3D12InfoQueue>().ok())
             .flatten();
@@ -9455,6 +9483,7 @@ impl Host {
             }
             #[cfg(feature = "diagnostics")]
             crate::replay::record::present(texture, state);
+            crate::pace::before_present();
             let mut showing = crate::timeline::span("the host's Present");
             let _ = p.swap_chain.Present(0, DXGI_PRESENT(0));
             showing.next("the frame meter");

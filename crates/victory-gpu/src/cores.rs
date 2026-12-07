@@ -2,9 +2,17 @@
 //! of cores. `cpu_sets` and `keep_on_fast_cores` are fxceless/victory-fork's
 //! (`framelog.rs`, commit 0b0074e0, GPL-3.0-or-later, as this).
 
-/// The system's processor sets of group 0: each one's id and its efficiency
-/// class (higher is faster).
-fn cpu_sets() -> Vec<(u32, u8)> {
+/// One processor set of group 0: its id, its efficiency class (higher is
+/// faster) and the last-level cache it shares with others.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Set {
+    id: u32,
+    class: u8,
+    cache: u8,
+}
+
+/// The system's processor sets of group 0.
+fn cpu_sets() -> Vec<Set> {
     use windows_sys::Win32::System::SystemInformation::{GetSystemCpuSetInformation, SYSTEM_CPU_SET_INFORMATION};
     use windows_sys::Win32::System::Threading::GetCurrentProcess;
     let mut bytes = 0u32;
@@ -24,7 +32,11 @@ fn cpu_sets() -> Vec<(u32, u8)> {
         // SAFETY: the record's type is CpuSet (the only one there is).
         let set = unsafe { &info.Anonymous.CpuSet };
         if set.Group == 0 {
-            sets.push((set.Id, set.EfficiencyClass));
+            sets.push(Set {
+                id: set.Id,
+                class: set.EfficiencyClass,
+                cache: set.LastLevelCacheIndex,
+            });
         }
         at += info.Size as usize;
     }
@@ -32,10 +44,45 @@ fn cpu_sets() -> Vec<(u32, u8)> {
 }
 
 /// The sets of the fastest class, if there are slower ones too.
-fn fast_of(sets: &[(u32, u8)]) -> Vec<u32> {
-    let best = sets.iter().map(|c| c.1).max().unwrap_or(0);
-    let fast: Vec<u32> = sets.iter().filter(|c| c.1 == best).map(|c| c.0).collect();
+fn fast_of(sets: &[Set]) -> Vec<u32> {
+    let best = sets.iter().map(|c| c.class).max().unwrap_or(0);
+    let fast: Vec<u32> = sets.iter().filter(|c| c.class == best).map(|c| c.id).collect();
     if fast.len() == sets.len() { Vec::new() } else { fast }
+}
+
+/// The sets sharing the first last-level cache, if there is more than one
+/// (Ryzen 3000 and older: two or more CCXs of three or four cores, with a
+/// slow path between their caches; also chips with two dies).
+fn one_cache_of(sets: &[Set]) -> Vec<u32> {
+    let Some(first) = sets.iter().map(|c| c.cache).min() else {
+        return Vec::new();
+    };
+    let one: Vec<u32> = sets.iter().filter(|c| c.cache == first).map(|c| c.id).collect();
+    if one.len() == sets.len() { Vec::new() } else { one }
+}
+
+/// Whether, on a processor whose cores are all of one kind, the threads
+/// [`keep_on_fast_cores`] asks for are kept on one last-level cache instead
+/// (`VICTORY_SAME_CACHE=1`; off by default). The submitting thread and its
+/// helpers hand each other the same data; across two CCXs that data goes
+/// through memory. Only the threads of stages 1 and 2 are asked for
+/// (`VICTORY_FAST_CORES`): one CCX of a Ryzen 5 3600 runs six at a time.
+fn same_cache() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var_os("VICTORY_SAME_CACHE").is_some_and(|v| v == "1"))
+}
+
+/// What [`ask`] selects: the fast cores where there are two kinds, else
+/// (if asked for) one cache's cores; with what it is and of how many.
+fn selection(sets: &[Set], same_cache: bool) -> (Vec<u32>, &'static str) {
+    let fast = fast_of(sets);
+    if !fast.is_empty() {
+        return (fast, "the fast cores");
+    }
+    if same_cache {
+        return (one_cache_of(sets), "one last-level cache");
+    }
+    (Vec::new(), "")
 }
 
 /// `VICTORY_FAST_CORES`: 0: no thread asks; 1: the threads a frame waits for
@@ -74,21 +121,26 @@ fn ask(what: &str, from: u32) {
     if stage() < from {
         return;
     }
-    static FAST: std::sync::OnceLock<(Vec<u32>, usize)> = std::sync::OnceLock::new();
-    let (fast, of) = FAST.get_or_init(|| {
+    static FAST: std::sync::OnceLock<(Vec<u32>, &'static str, usize)> = std::sync::OnceLock::new();
+    let (fast, kind, of) = FAST.get_or_init(|| {
         let sets = cpu_sets();
-        (fast_of(&sets), sets.len())
+        let (selected, kind) = selection(&sets, same_cache());
+        (selected, kind, sets.len())
     });
     // All alike (or nothing known): nothing to ask for.
     if fast.is_empty() {
         return;
     }
+    // One cache holds fewer threads than the many of stage 3 would bring.
+    if *kind != "the fast cores" && from > 2 {
+        return;
+    }
     // SAFETY: our own thread and a list of the system's own set ids.
     let ok = unsafe { SetThreadSelectedCpuSets(GetCurrentThread(), fast.as_ptr(), fast.len() as u32) };
     if ok == 0 {
-        tracing::warn!(what, error = %std::io::Error::last_os_error(), "the thread could not be kept on the fast cores");
+        tracing::warn!(what, on = *kind, error = %std::io::Error::last_os_error(), "the thread could not be kept where asked");
     } else {
-        tracing::info!(what, fast = fast.len(), of, "the thread is kept on the fast cores (VICTORY_FAST_CORES=0: not)");
+        tracing::info!(what, on = *kind, sets = fast.len(), of, "the thread is kept on a part of the processor (VICTORY_FAST_CORES=0: not)");
     }
 }
 
@@ -132,10 +184,26 @@ mod tests {
 
     #[test]
     fn the_fast_cores_are_those_of_the_best_class_if_there_is_a_worse_one() {
-        assert_eq!(fast_of(&[(256, 1), (257, 1), (258, 0)]), [256, 257]);
-        assert!(fast_of(&[(256, 0), (257, 0)]).is_empty());
+        let set = |id, class, cache| Set { id, class, cache };
+        assert_eq!(fast_of(&[set(256, 1, 0), set(257, 1, 0), set(258, 0, 0)]), [256, 257]);
+        assert!(fast_of(&[set(256, 0, 0), set(257, 0, 0)]).is_empty());
         assert!(fast_of(&[]).is_empty());
         assert!(!cpu_sets().is_empty());
         std::thread::spawn(|| keep_on_fast_cores("test")).join().unwrap();
+    }
+
+    #[test]
+    fn one_cache_is_the_first_ccx_if_there_are_more() {
+        let set = |id, cache| Set { id, class: 0, cache };
+        // Ryzen 5 3600: two CCXs of three cores, two threads each.
+        let r5: Vec<Set> = (0..12).map(|i| set(256 + i, if i < 6 { 0 } else { 6 })).collect();
+        assert_eq!(one_cache_of(&r5), [256, 257, 258, 259, 260, 261]);
+        assert!(one_cache_of(&[set(256, 0), set(257, 0)]).is_empty());
+        assert!(one_cache_of(&[]).is_empty());
+        // Fast cores win; one cache only when asked for.
+        assert_eq!(selection(&r5, true).0.len(), 6);
+        assert!(selection(&r5, false).0.is_empty());
+        let hybrid = [Set { id: 256, class: 1, cache: 0 }, Set { id: 257, class: 0, cache: 0 }];
+        assert_eq!(selection(&hybrid, true), (vec![256], "the fast cores"));
     }
 }

@@ -398,6 +398,40 @@ pub(crate) struct HostPipeline {
     /// listing (empty for compute).
     #[cfg_attr(not(feature = "diagnostics"), allow(dead_code))]
     pub(crate) state: String,
+    /// A mesh pipeline on a host without mesh shaders: the mesh program as
+    /// a compute pipeline, run before this one, which draws what it stored
+    /// with a replay vertex stage (`victory_shader::emit::mesh_replay_vs`).
+    pub(crate) fallback: Option<Box<MeshFallback>>,
+    /// The replay pipeline's root SRV parameter, until [`Self::fallback`]
+    /// is set.
+    fallback_vs_param: Option<u32>,
+}
+
+/// See [`HostPipeline::fallback`].
+pub(crate) struct MeshFallback {
+    /// The mesh program as a compute program.
+    pub(crate) cs: HostPipeline,
+    /// Its root UAV of the records (`SLOT_MESH_OUT`).
+    pub(crate) out_param: u32,
+    /// The drawing pipeline's root SRV of the records (vertex stage).
+    pub(crate) vs_param: u32,
+    /// Bytes of one thread group's record.
+    pub(crate) group_bytes: u64,
+    /// Primitives a thread group makes at most: the draw has three
+    /// vertices for each.
+    pub(crate) max_primitives: u32,
+}
+
+/// What [`HostPipeline::create_as`] makes of the shaders.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Form {
+    /// As the title made them.
+    Plain,
+    /// The mesh program alone, as the compute program it was translated
+    /// to (`victory_shader::emit::MeshLayout`).
+    MeshAsCompute,
+    /// The pixel program behind a replay vertex stage.
+    MeshReplay,
 }
 
 /// Logs a pipeline that gets no host pipeline, once per reason.
@@ -423,12 +457,52 @@ impl HostPipeline {
     }
 
     fn create(shaders: &[Arc<Shader>], g: Option<&GraphicsState>) -> Option<HostPipeline> {
+        // A mesh program translated as a compute program (a host without
+        // mesh shaders): that, and the pixel program behind a vertex stage
+        // that draws what it stored.
+        let layout = shaders
+            .iter()
+            .find(|s| s.stage == "mesh")
+            .and_then(|ms| ms.translated())
+            .and_then(|t| t.host.mesh_fallback.clone());
+        let Some(layout) = layout else {
+            return Self::create_as(shaders, g, Form::Plain, None);
+        };
+        let ms = shaders.iter().find(|s| s.stage == "mesh")?;
+        let cs = Self::create_as(std::slice::from_ref(ms), None, Form::MeshAsCompute, None)?;
+        let out_param = cs
+            .stages
+            .first()?
+            .root_uavs
+            .iter()
+            .find(|r| r.0 == victory_shader::emit::SLOT_MESH_OUT)?
+            .1;
+        let rest: Vec<Arc<Shader>> = shaders.iter().filter(|s| s.stage != "mesh").cloned().collect();
+        let mut p = Self::create_as(&rest, g, Form::MeshReplay, Some(&layout))?;
+        let vs_param = p.fallback_vs_param?;
+        p.fallback = Some(Box::new(MeshFallback {
+            cs,
+            out_param,
+            vs_param,
+            group_bytes: u64::from(layout.group_dwords()) * 4,
+            max_primitives: layout.max_primitives,
+        }));
+        Some(p)
+    }
+
+    fn create_as(
+        shaders: &[Arc<Shader>],
+        g: Option<&GraphicsState>,
+        form: Form,
+        layout: Option<&victory_shader::emit::MeshLayout>,
+    ) -> Option<HostPipeline> {
         // For the report when the host device is removed: what this thread
         // has in the library from here on.
         super::library::label(format!("{shaders:?}"));
         let find = |stage| shaders.iter().find(|s| s.stage == stage);
         let compute = match shaders {
             [cs] if cs.stage == "compute" => Some(cs),
+            [ms] if form == Form::MeshAsCompute && ms.stage == "mesh" => Some(ms),
             _ => None,
         };
         if compute.is_none()
@@ -441,9 +515,12 @@ impl HostPipeline {
                 shaders,
             );
         }
-        let mesh = find("mesh");
+        let mesh = find("mesh").filter(|_| form == Form::Plain);
         let stages = if let Some(cs) = compute {
             vec![(cs, D3D12_SHADER_VISIBILITY_ALL)]
+        } else if form == Form::MeshReplay {
+            // The replay vertex stage is ours: its one root SRV follows.
+            find("pixel").map(|ps| (ps, D3D12_SHADER_VISIBILITY_PIXEL)).into_iter().collect()
         } else {
             let first = match (mesh, find("vertex")) {
                 (Some(ms), _) => (ms, D3D12_SHADER_VISIBILITY_MESH),
@@ -529,11 +606,12 @@ impl HostPipeline {
                     // table of strides, the directory of title memory by
                     // address and its fault notes.
                     let ours = if uav {
-                        slot == victory_shader::emit::SLOT_FAULTS
+                        slot == victory_shader::emit::SLOT_FAULTS || slot == victory_shader::emit::SLOT_MESH_OUT
                     } else {
                         slot == victory_shader::emit::SLOT_STRIDES
                             || slot == victory_shader::emit::SLOT_TABLE_STRIDES
                             || slot == victory_shader::emit::SLOT_MEMORY
+                            || slot == victory_shader::emit::SLOT_MESH_OUT
                     };
                     if (uav || kind == D3D12_ROOT_PARAMETER_TYPE_SRV) && !ours && bounded_root_srvs() {
                         // A one-view table: the view's size bounds the
@@ -600,6 +678,21 @@ impl HostPipeline {
             }
             bound.push(stage);
         }
+        // The replay vertex stage's records.
+        let fallback_vs_param = (form == Form::MeshReplay).then(|| {
+            params.push(D3D12_ROOT_PARAMETER1 {
+                ParameterType: D3D12_ROOT_PARAMETER_TYPE_SRV,
+                Anonymous: D3D12_ROOT_PARAMETER1_0 {
+                    Descriptor: D3D12_ROOT_DESCRIPTOR1 {
+                        ShaderRegister: u32::from(victory_shader::emit::SLOT_MESH_OUT),
+                        RegisterSpace: ROOT_CBV_SPACE,
+                        Flags: D3D12_ROOT_DESCRIPTOR_FLAG_DATA_VOLATILE,
+                    },
+                },
+                ShaderVisibility: D3D12_SHADER_VISIBILITY_VERTEX,
+            });
+            params.len() as u32 - 1
+        });
         let (root, root_blob) = match root_signature(&host.device, &params, &samplers, compute.is_some()) {
             Ok(root) => root,
             Err(e) => {
@@ -655,6 +748,8 @@ impl HostPipeline {
                 inputs: Vec::new(),
                 rects: false,
                 state: String::new(),
+                fallback: None,
+                fallback_vs_param: None,
             });
         }
         let Some(g) = g else {
@@ -676,6 +771,72 @@ impl HostPipeline {
             false
         };
         let state = g.describe();
+        if form == Form::MeshReplay {
+            let layout = layout?;
+            let ps = dxils.first().map(|d| d.as_slice());
+            let vs = match victory_shader::emit::mesh_replay_vs(layout, ps) {
+                Ok(vs) => vs,
+                Err(e) => {
+                    tracing::warn!(error = %e, ?shaders, "no replay vertex stage for a mesh program");
+                    return None;
+                }
+            };
+            let desc = D3D12_GRAPHICS_PIPELINE_STATE_DESC {
+                // SAFETY: a borrowed pointer the description never releases.
+                pRootSignature: unsafe { std::mem::transmute_copy(&root) },
+                VS: D3D12_SHADER_BYTECODE {
+                    pShaderBytecode: vs.as_ptr().cast(),
+                    BytecodeLength: vs.len(),
+                },
+                PS: code(0),
+                BlendState: host_blend(&g.blend, &g.targets),
+                SampleMask: g.sample_mask,
+                RasterizerState: g.rasterizer,
+                DepthStencilState: g.depth,
+                PrimitiveTopologyType: D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE,
+                NumRenderTargets: g.targets.NumRenderTargets,
+                RTVFormats: g.targets.RTFormats,
+                DSVFormat: g.depth_format,
+                SampleDesc: g.samples,
+                ..Default::default()
+            };
+            let name = super::library::name("mesh replay", &root_blob, &[&vs, &code_bytes(&code(0))], &state);
+            let made = if depth_bounds {
+                graphics_depth_bounds_pipeline(&host.device, &root, &desc, g.depth1(), &name)
+            } else {
+                super::library::pipeline(
+                    &name,
+                    // SAFETY: the description points at live data.
+                    |library, name| unsafe { library.LoadGraphicsPipeline(name, &desc) },
+                    // SAFETY: as above.
+                    || unsafe { host.device.CreateGraphicsPipelineState(&desc) },
+                )
+            };
+            let pso = match made {
+                Ok(pso) => pso,
+                Err(e) => {
+                    tracing::warn!(error = %e, ?shaders, "host mesh replay pipeline refused");
+                    host.log_messages();
+                    return None;
+                }
+            };
+            tracing::info!(?shaders, "host mesh fallback pipeline");
+            crate::host::name(&pso, || format!("{shaders:?} (mesh replay)"));
+            return Some(HostPipeline {
+                compute: false,
+                mesh: true,
+                pso,
+                root,
+                stages: bound,
+                name: format!("{shaders:?}"),
+                slots: 0,
+                inputs: Vec::new(),
+                rects: false,
+                state: String::new(),
+                fallback: None,
+                fallback_vs_param,
+            });
+        }
         if mesh.is_some() {
             // "triangles": the stream names its topology since it did not
             // load from the library without one (see `mesh_pipeline`); a
@@ -708,6 +869,8 @@ impl HostPipeline {
                 inputs: Vec::new(),
                 rects: false,
                 state: String::new(),
+                fallback: None,
+                fallback_vs_param: None,
             });
         }
 
@@ -823,6 +986,8 @@ impl HostPipeline {
             slots: g.slots(),
             inputs: g.elements(),
             rects: rect_gs.is_some(),
+            fallback: None,
+            fallback_vs_param: None,
             state: {
                 let (d, r, b) = (&g.depth, &g.rasterizer, &g.blend.RenderTarget[0]);
                 let face = |f: &D3D12_DEPTH_STENCILOP_DESC| {

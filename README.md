@@ -58,11 +58,20 @@ $env:VICTORY_GAME_DIR = 'D:\Games\MyDump'
 .\target\release\victory.exe shaders "$env:VICTORY_GAME_DIR"
 ```
 
+## GTX 10xx / Pascal (no mesh shaders)
+
+GTX 10xx cards have no mesh shaders and no `SV_Barycentrics`. You can check what your card supports with `.\target\release\victory.exe caps`. On such a card the emulator switches to a fallback by itself. Each mesh program runs as a compute pass that writes its vertices and triangles to a buffer, and a generated vertex stage then draws them with the title's pixel stage. Pixel stages get their barycentrics from that vertex stage. The fallback renders the full picture but runs slowly: expect a few frames per second on a GTX 1060. Ray tracing stays off, and the ambient estimate (`VICTORY_AMBIENT`) lights the scene instead. Details are in `docs/pascal-fallback.md`.
+
+```powershell
+.\target\release\victory.exe shaders "$env:VICTORY_GAME_DIR"   # once per update: the cache key differs on these cards
+.\Play-GTX1060.cmd
+```
+
 ## Troubleshooting
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| **Only Lucia's eyes & mouth render** (rest of body/room missing) | Mesh Shaders (`ms_6_6`) are not running — either the GPU lacks Mesh Shaders, Windows picked the integrated GPU, drivers/Windows are outdated, or the cold shader cache is still compiling. | Verify your GPU is **GTX 16xx / RTX / RX 6000+ / Arc**, update GPU drivers & Windows 10 (2004+)/11, on laptops/APUs set `victory.exe` to **High Performance** in Windows Graphics Settings, and wait for/precompile the shader cache. |
+| **Only Lucia's eyes & mouth render** (rest of body/room missing) | Mesh Shaders (`ms_6_6`) are not running — either the GPU lacks Mesh Shaders, Windows picked the integrated GPU, drivers/Windows are outdated, or the cold shader cache is still compiling. | On **GTX 10xx** use `Play-GTX1060.cmd` (mesh fallback, see above) and precompile the shader cache again. Otherwise verify your GPU is **GTX 16xx / RTX / RX 6000+ / Arc**, update GPU drivers & Windows 10 (2004+)/11, on laptops/APUs set `victory.exe` to **High Performance** in Windows Graphics Settings, and wait for/precompile the shader cache. |
 | **Crash at subtitles (`0x8007000E`, `no host list for a state prelude`, `command list did not close`)** | Out of OS committed memory (`RAM + pagefile.sys`), common on 8 GB RAM or small/disabled pagefile. | Set a **32–40 GB manual pagefile on an SSD**, close browser/background apps, and run `.\Play-4GB-VRAM.cmd 8gb` (or `.\Play-4GB-VRAM.cmd` on 16 GB RAM). |
 | **Black screen on first launch while audio plays** | Cold shader cache (`%LOCALAPPDATA%\VIctory\cache-pareto` empty) translating thousands of shaders on CPU. | Wait several minutes for initial compilation to finish, or precompile first with `.\target\release\victory.exe shaders "$env:VICTORY_GAME_DIR"`. |
 | **Crash at startup on Windows 10 22H2 (`0x80070057`, `Unsupported bit-flag set (root signature flags c00)`)** | Windows 10's built-in `System32\D3D12Core.dll` is too old for SM 6.6 directly-indexed heaps. | Download x64 `D3D12Core.dll` from Microsoft's official NuGet package [`Microsoft.Direct3D.D3D12` 1.620.2](https://www.nuget.org/packages/Microsoft.Direct3D.D3D12/1.620.2) (or 1.614+) and place it at `target\release\D3D12\D3D12Core.dll` beside `victory.exe` (`victory.exe` delay-loads `d3d12.dll` and matches the `D3D12Core.dll` version automatically). |

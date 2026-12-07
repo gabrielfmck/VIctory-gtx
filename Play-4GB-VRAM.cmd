@@ -98,6 +98,9 @@ rem --- Display & Render Scale: 1080p native menus/loading, 960x540 3D scene ---
 if not defined VICTORY_DISPLAY_MODE set "VICTORY_DISPLAY_MODE=1920x1080"
 if not defined VICTORY_RENDER_SCALE set "VICTORY_RENDER_SCALE=0.5"
 if not defined VICTORY_OWN_UPSCALER set "VICTORY_OWN_UPSCALER=1"
+rem Frame-rate cap for Lossless Scaling / frame generation (0 = off). Set it a
+rem little under the FPS the F3 HUD shows, e.g. set VICTORY_FPS_CAP=12 before launching.
+if not defined VICTORY_FPS_CAP set "VICTORY_FPS_CAP=0"
 
 rem --- 4 GB VRAM & 16 GB RAM Budget / Fragmentation Control ---
 if not defined VICTORY_TEXTURE_MAX_DIM set "VICTORY_TEXTURE_MAX_DIM=512"

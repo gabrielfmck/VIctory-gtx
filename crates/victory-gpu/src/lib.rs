@@ -69,6 +69,12 @@ pub mod root;
 #[cfg(windows)]
 mod safecopy;
 #[cfg(windows)]
+pub mod caps;
+#[cfg(windows)]
+mod meshfb;
+#[cfg(windows)]
+mod pace;
+#[cfg(windows)]
 mod sampler;
 #[cfg(windows)]
 pub mod shader_cache;

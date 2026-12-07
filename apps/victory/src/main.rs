@@ -256,6 +256,10 @@ enum Command {
     Replay(replay::Replay),
     /// Show the resolved configuration and check it.
     Config,
+    /// List what the host GPU offers of the features translated shaders
+    /// need (mesh shaders, barycentrics, shader model...).
+    #[cfg(windows)]
+    Caps,
 }
 
 #[derive(Clone, Copy, ValueEnum)]
@@ -313,6 +317,11 @@ fn main() -> Result<()> {
             if let Some(n) = std::env::var("VICTORY_HOST_WAVE").ok().and_then(|v| v.parse().ok()) {
                 victory_shader::emit::set_host_max_wave(n);
             }
+            // `VICTORY_MESH_FALLBACK=1` / `VICTORY_BARY_FALLBACK=1`: as for a host without mesh
+            // shaders or barycentrics (GTX 10xx)
+            let on = |name| std::env::var_os(name).is_some_and(|v| v == "1");
+            victory_shader::emit::set_host_mesh(!on("VICTORY_MESH_FALLBACK"));
+            victory_shader::emit::set_host_barycentrics(!on("VICTORY_BARY_FALLBACK"));
             if let Some(file) = warm {
                 return translate::warm(paths, &file, jobs);
             }
@@ -335,6 +344,13 @@ fn main() -> Result<()> {
         #[cfg(all(windows, feature = "diagnostics"))]
         Command::Replay(options) => replay::run(options),
         Command::Config => show_config(),
+        #[cfg(windows)]
+        Command::Caps => {
+            for (name, value, enough) in victory_gpu::caps::report() {
+                println!("{name:<22} {value:<40} {}", if enough { "" } else { "MISSING" });
+            }
+            Ok(())
+        }
     }
 }
 

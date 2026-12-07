@@ -112,6 +112,7 @@ mod waterfall_tests;
 mod wave64_tests;
 mod wave;
 mod water_tile_slots;
+mod mesh_replay;
 
 use crate::dxbc::{Container, FourCC};
 use crate::native::{HwStage, NativeProgram, RootType};
@@ -119,10 +120,11 @@ use crate::{ShaderError, io, ir, resource, structure};
 
 pub use bitcode::census;
 pub use sampler::StaticSampler;
-pub use lower::{host_settings, set_host_max_wave, set_host_rdna};
+pub use lower::{host_fallbacks, host_settings, set_host_barycentrics, set_host_max_wave, set_host_mesh, set_host_rdna};
+pub use mesh_replay::mesh_replay_vs;
 pub use rect::rect_list_gs;
 pub use shader::{
-    MEMORY_FAULTS, MEMORY_PAGES, MEMORY_READ_ONLY, ROOT_CBV_SPACE, SAMPLER_SPACE, SLOT_FAULTS, SLOT_MEMORY, SLOT_STRIDES,
+    MEMORY_FAULTS, MEMORY_PAGES, MEMORY_READ_ONLY, ROOT_CBV_SPACE, SAMPLER_SPACE, SLOT_FAULTS, SLOT_MEMORY, SLOT_MESH_OUT, SLOT_STRIDES,
     SLOT_STRIDES_COUNT, SLOT_TABLE_STRIDES, USER_DATA_SPACE, VIEW_INTEGER, VIEW_SIGNED, VIEW_STRIDE_BITS, USER_DISPATCH_THREADS_X, USER_MEMORY_BASE, USER_ROOT_ADDRESS, USER_VIEW_ADDRESS, USER_VIEW_BIAS,
     raw_views, set_raw_views, set_view_heap_limit, view_heap_limit,
 };
@@ -301,6 +303,13 @@ pub fn translation_fingerprint() -> Vec<u8> {
     out.extend_from_slice(&loop_limit().to_le_bytes());
     out.push(group_sync());
     out.extend_from_slice(&shader_opt().to_le_bytes());
+    // Only on a host that lacks mesh shaders or barycentrics: elsewhere the
+    // key stays what it was.
+    let fallbacks = lower::host_fallbacks();
+    if fallbacks != 0 {
+        out.extend_from_slice(b"fallbacks");
+        out.extend_from_slice(&fallbacks.to_le_bytes());
+    }
     out
 }
 
@@ -355,6 +364,69 @@ pub struct HostShader {
     pub root_uavs: Vec<u8>,
     /// Heap descriptors that can be selected from root state at bind time.
     pub root_indexed_views: Vec<crate::resource::RootIndexedView>,
+    /// A mesh program translated as a compute program for a host without
+    /// mesh shaders: where it stores its vertices and primitives.
+    pub mesh_fallback: Option<MeshLayout>,
+}
+
+/// The input a pixel program reads the barycentrics from on a host without
+/// `SV_Barycentrics` (`lower` `barycentric`): an ordinary float3 input
+/// whose three components are the weights of the triangle's three
+/// vertices. [`mesh_replay_vs`] writes it.
+pub const BARY_INPUT: &str = "VICTORY_BARY";
+
+/// Where a mesh program translated as a compute program (a host without
+/// mesh shaders, [`set_host_mesh`]) stores what it makes, in the raw buffer
+/// `u<SLOT_MESH_OUT>` in [`ROOT_CBV_SPACE`], one record of
+/// [`MeshLayout::group_dwords`] per thread group, in dwords:
+///
+/// - `[0, 3 × max_primitives)`: the three vertex indices of each primitive
+///   (all 0 for a culled one, which then has no area);
+/// - then `prim_dwords` per primitive: its per-primitive outputs;
+/// - then `vertex_dwords` per vertex: its outputs.
+///
+/// Every output is stored as the 32-bit value the host signature declares.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MeshLayout {
+    pub threads: u32,
+    pub max_vertices: u32,
+    pub max_primitives: u32,
+    pub vertex_dwords: u32,
+    pub prim_dwords: u32,
+    pub elements: Vec<MeshElement>,
+}
+
+/// One output of a [`MeshLayout`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MeshElement {
+    pub name: String,
+    pub index: u32,
+    /// DXIL semantic kind (0 arbitrary, 3 position...).
+    pub kind: u8,
+    /// DXIL component type (9 f32, else integer).
+    pub comp: u8,
+    pub cols: u8,
+    /// Per primitive (else per vertex).
+    pub per_primitive: bool,
+    /// Its first dword in the vertex's or primitive's record.
+    pub offset: u32,
+}
+
+impl MeshLayout {
+    /// The dword the primitives' outputs start at.
+    pub fn prims_at(&self) -> u32 {
+        3 * self.max_primitives
+    }
+
+    /// The dword the vertices' outputs start at.
+    pub fn vertices_at(&self) -> u32 {
+        self.prims_at() + self.max_primitives * self.prim_dwords
+    }
+
+    /// Dwords of one thread group's record.
+    pub fn group_dwords(&self) -> u32 {
+        self.vertices_at() + self.max_vertices * self.vertex_dwords
+    }
 }
 
 impl HostShader {
@@ -914,6 +986,7 @@ fn emit_program(
         root_srvs: l.root_srvs,
         root_uavs: l.root_uavs,
         root_indexed_views: res.root_indexed_views.clone(),
+        mesh_fallback: l.mesh_fallback,
     };
     Ok((shader, wave_size))
 }
@@ -1696,6 +1769,7 @@ mod tests {
             root_srvs: Vec::new(),
             root_uavs: Vec::new(),
             root_indexed_views: Vec::new(),
+            mesh_fallback: None,
         };
         let file = |var: &str, stage| {
             std::env::var(var).ok().map(|p| super::HostShader {
@@ -1708,6 +1782,7 @@ mod tests {
                 root_srvs: Vec::new(),
                 root_uavs: Vec::new(),
                 root_indexed_views: Vec::new(),
+                mesh_fallback: None,
             })
         };
         let ps = file("VICTORY_REF_PS", crate::HwStage::Ps).unwrap_or(ps);
@@ -2317,6 +2392,7 @@ mod tests {
             root_srvs: l.root_srvs,
             root_uavs: l.root_uavs,
             root_indexed_views: Vec::new(),
+            mesh_fallback: None,
         };
         let (root, pso) = host.compute_pipeline(&cs).unwrap();
         // Twelve dwords: the loads below run across the view's end.
@@ -2470,6 +2546,7 @@ mod tests {
                 root_srvs: l.root_srvs,
                 root_uavs: l.root_uavs,
                 root_indexed_views: Vec::new(),
+                mesh_fallback: None,
             };
             let (root, pso) = host.compute_pipeline(&cs).unwrap();
             let inputs: Vec<u32> = [
@@ -2886,6 +2963,7 @@ mod barycentric_tests {
             root_srvs: Vec::new(),
             root_uavs: Vec::new(),
             root_indexed_views: Vec::new(),
+            mesh_fallback: None,
         };
         validate(&vs);
         // One triangle covers an 8x8 target, with attribute values 2, 6, 10.

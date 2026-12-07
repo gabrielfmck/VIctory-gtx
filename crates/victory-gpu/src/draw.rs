@@ -516,6 +516,9 @@ pub(crate) struct State {
     host_pipeline: usize,
     /// Graphics, compute.
     host_roots: [usize; 2],
+    /// While the mesh fallback binds its compute pass: the host bind points
+    /// `bind` uses (see there).
+    host_compute: Option<bool>,
     host_heaps: [usize; 2],
     host_heaps_set: bool,
     /// Tables made afresh in this list: (table, slot count, contents) → first
@@ -631,6 +634,16 @@ static DRAWN: AtomicU64 = AtomicU64::new(0);
 /// Draws run on the host so far.
 pub(crate) fn drawn() -> u64 {
     DRAWN.load(Ordering::Relaxed)
+}
+
+/// Mesh dispatches run as a compute pass and a replay draw (a host without
+/// mesh shaders) so far.
+static MESH_FALLBACKS: AtomicU64 = AtomicU64::new(0);
+
+/// See [`MESH_FALLBACKS`].
+#[allow(dead_code)]
+pub(crate) fn mesh_fallbacks() -> u64 {
+    MESH_FALLBACKS.load(Ordering::Relaxed)
 }
 
 /// The draws traced since the last present (diagnostics builds, with
@@ -1613,6 +1626,10 @@ impl State {
     /// False if the draw or dispatch must not run: a root SRV it reads
     /// could not be given a view.
     pub(crate) fn bind(&mut self, list: &HostList, p: &HostPipeline, compute: bool) -> bool {
+        // Where the arguments go on the host: `compute` says which of the
+        // title's it binds, `host_compute` (the mesh fallback's compute
+        // pass) can send graphics arguments to the compute bind points.
+        let hc = self.host_compute.unwrap_or(compute);
         let l = &list.list;
         // Textures picked by index, before anything asks for them.
         self.early_textures(list, p, compute);
@@ -1678,16 +1695,16 @@ impl State {
         };
         TESTED_DEPTH.set((tested, false));
         let root = p.root.as_raw() as usize;
-        if self.host_roots[usize::from(compute)] != root {
+        if self.host_roots[usize::from(hc)] != root {
             // SAFETY: an open list and a live root signature.
             unsafe {
-                if compute {
+                if hc {
                     l.SetComputeRootSignature(&p.root);
                 } else {
                     l.SetGraphicsRootSignature(&p.root);
                 }
             }
-            self.host_roots[usize::from(compute)] = root;
+            self.host_roots[usize::from(hc)] = root;
         }
         // By host object: a title pipeline released and another made at its
         // address is another host pipeline (the list keeps the old one).
@@ -1767,7 +1784,7 @@ impl State {
                 }
                 // SAFETY: an open list; `values` covers the parameter.
                 unsafe {
-                    if compute {
+                    if hc {
                         l.SetComputeRoot32BitConstants(param, dwords, values.as_ptr().cast(), 0);
                     } else {
                         l.SetGraphicsRoot32BitConstants(param, dwords, values.as_ptr().cast(), 0);
@@ -1782,7 +1799,7 @@ impl State {
                             // SAFETY: an open list; the directory lives as
                             // long as the process and the list holds it.
                             unsafe {
-                                if compute {
+                                if hc {
                                     l.SetComputeRootShaderResourceView(param, m.directory);
                                 } else {
                                     l.SetGraphicsRootShaderResourceView(param, m.directory);
@@ -1798,7 +1815,7 @@ impl State {
                             // SAFETY: an open list; the table lives as long
                             // as the heap the list holds.
                             Some(gpu) => unsafe {
-                                if compute {
+                                if hc {
                                     l.SetComputeRootShaderResourceView(param, gpu);
                                 } else {
                                     l.SetGraphicsRootShaderResourceView(param, gpu);
@@ -1816,7 +1833,7 @@ impl State {
                             // SAFETY: an open list; the table lives as long
                             // as the heap the list holds.
                             Some(gpu) => unsafe {
-                                if compute {
+                                if hc {
                                     l.SetComputeRootShaderResourceView(param, gpu);
                                 } else {
                                     l.SetGraphicsRootShaderResourceView(param, gpu);
@@ -1831,7 +1848,7 @@ impl State {
                     else {
                         once!(slot, "a shader reads a root view the title did not set");
                         // A table left unset is undefined: a null view.
-                        if tabled && !self.root_srv_table(list, None, param, compute, false) {
+                        if tabled && !self.root_srv_table(list, None, param, hc, false) {
                             return false;
                         }
                         continue;
@@ -1843,7 +1860,7 @@ impl State {
                                 && u.root == RootType::Other(victory_shader::emit::USER_VIEW_BIAS)
                         });
                     if tabled {
-                        if !self.root_srv_table(list, Some(address), param, compute, biased) {
+                        if !self.root_srv_table(list, Some(address), param, hc, biased) {
                             return false;
                         }
                         continue;
@@ -1862,7 +1879,7 @@ impl State {
                     }
                     // SAFETY: an open list; the address is in live memory.
                     unsafe {
-                        match (compute, srv) {
+                        match (hc, srv) {
                             (false, false) => l.SetGraphicsRootConstantBufferView(param, gpu),
                             (false, true) => l.SetGraphicsRootShaderResourceView(param, gpu),
                             (true, false) => l.SetComputeRootConstantBufferView(param, gpu),
@@ -1872,13 +1889,17 @@ impl State {
                 }
             }
             for &(slot, param) in &stage.root_uavs {
+                if slot == victory_shader::emit::SLOT_MESH_OUT {
+                    // Ours: the mesh fallback's records, bound by `dispatch_mesh`.
+                    continue;
+                }
                 if slot == victory_shader::emit::SLOT_FAULTS {
                     // Ours: where shaders note the pages they found empty.
                     if let Some(m) = &memory {
                         // SAFETY: an open list; the buffer lives as long as
                         // the process and the list holds it.
                         unsafe {
-                            if compute {
+                            if hc {
                                 l.SetComputeRootUnorderedAccessView(param, m.faults);
                             } else {
                                 l.SetGraphicsRootUnorderedAccessView(param, m.faults);
@@ -1894,7 +1915,7 @@ impl State {
                         None
                     }
                 };
-                if !self.root_uav(list, address, param, compute, writes) {
+                if !self.root_uav(list, address, param, hc, writes) {
                     return false;
                 }
             }
@@ -3747,10 +3768,95 @@ impl State {
         self.window = None;
         #[cfg(feature = "diagnostics")]
         self.trace("mesh", x, 0);
+        let fallback = crate::pipeline::host_pipeline(self.pipeline as This).filter(|p| p.fallback.is_some());
         let ran = mesh_test() != 1
             && mesh_kept(self.pipeline)
             && self.prepare_for(list, false, true)
-            && match list.list.cast::<ID3D12GraphicsCommandList6>() {
+            && match fallback {
+                Some(p) => self.mesh_fallback(list, p, x),
+                None => self.dispatch_mesh_host(list, x),
+            };
+        if !ran {
+            DROPPED.fetch_add(1, Ordering::Relaxed);
+            #[cfg(feature = "diagnostics")]
+            dropped(self.pipeline);
+        }
+    }
+
+    /// A mesh dispatch on a host without mesh shaders: the mesh program as
+    /// a compute pass that stores its vertices and primitives
+    /// ([`crate::meshfb`]), then a draw of three vertices per primitive
+    /// with the replay vertex stage, the title's pixel stage and state.
+    /// `prepare_for` bound the drawing pipeline. False if it could not run.
+    fn mesh_fallback(&mut self, list: &HostList, p: &HostPipeline, x: u32) -> bool {
+        let Some(fb) = p.fallback.as_deref() else {
+            return false;
+        };
+        let x = x.min(65_535);
+        if x == 0 {
+            return true;
+        }
+        let bytes = u64::from(x) * fb.group_bytes;
+        let Some(records) = crate::meshfb::records(bytes) else {
+            once!(bytes, "a mesh dispatch whose records pass VICTORY_MESH_BUFFER_MB: dropped");
+            return false;
+        };
+        list.keep(&records);
+        // The compute pass: the title's graphics arguments at the compute
+        // bind points.
+        self.host_compute = Some(true);
+        let bound = self.bind(list, &fb.cs, false);
+        self.host_compute = None;
+        if !bound {
+            return false;
+        }
+        let l = &list.list;
+        // SAFETY: an open list; the buffer is alive (the list keeps it) and
+        // starts every pair in the common state, where the last one left it.
+        unsafe {
+            let gpu = records.GetGPUVirtualAddress();
+            l.SetComputeRootUnorderedAccessView(fb.out_param, gpu);
+            l.ResourceBarrier(&[crate::host::transition(
+                &records,
+                D3D12_RESOURCE_STATE_COMMON,
+                D3D12_RESOURCE_STATE_UNORDERED_ACCESS,
+            )]);
+            l.Dispatch(x, 1, 1);
+            l.ResourceBarrier(&[crate::host::transition(
+                &records,
+                D3D12_RESOURCE_STATE_UNORDERED_ACCESS,
+                D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE,
+            )]);
+            // The draw: its pipeline again (the graphics arguments are
+            // where `prepare_for` put them), the records, three vertices a
+            // primitive as a list of triangles.
+            l.SetPipelineState(&p.pso);
+            self.host_pipeline = p.pso.as_raw() as usize;
+            l.SetGraphicsRootShaderResourceView(fb.vs_param, gpu);
+            l.IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY(4));
+            self.mesh_scissor(list, true);
+            l.DrawInstanced(x * fb.max_primitives * 3, 1, 0, 0);
+            self.mesh_scissor(list, false);
+            l.ResourceBarrier(&[crate::host::transition(
+                &records,
+                D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE,
+                D3D12_RESOURCE_STATE_COMMON,
+            )]);
+        }
+        // The title's topology for its next draws.
+        if self.topology_set {
+            let t = self.topology;
+            self.set_topology(list, t);
+        }
+        self.drew(Some(p));
+        DRAWN.fetch_add(1, Ordering::Relaxed);
+        MESH_FALLBACKS.fetch_add(1, Ordering::Relaxed);
+        true
+    }
+
+    /// A mesh dispatch on a host with mesh shaders.
+    fn dispatch_mesh_host(&mut self, list: &HostList, x: u32) -> bool {
+        match list.list.cast::<ID3D12GraphicsCommandList6>() {
                 Ok(l6) => {
                     #[cfg(feature = "diagnostics")]
                     list.note_op(|| self.op_text(format!("mesh {x}"), false));
@@ -3772,11 +3878,6 @@ impl State {
                     true
                 }
                 Err(_) => false,
-            };
-        if !ran {
-            DROPPED.fetch_add(1, Ordering::Relaxed);
-            #[cfg(feature = "diagnostics")]
-            dropped(self.pipeline);
         }
     }
 

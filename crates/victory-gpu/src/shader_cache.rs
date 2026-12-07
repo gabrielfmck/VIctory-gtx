@@ -14,7 +14,7 @@ use std::sync::OnceLock;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
 use victory_pipeline::{Cache, Converter};
-use victory_shader::emit::{HostShader, StaticSampler, UserData};
+use victory_shader::emit::{HostShader, MeshElement, MeshLayout, StaticSampler, UserData};
 use victory_shader::resource::RootIndexedView;
 use victory_shader::{HwStage, RootType};
 
@@ -92,6 +92,13 @@ fn build() -> [u8; 32] {
     hash.update(fixed);
     for value in victory_shader::emit::host_settings() {
         hash.update(&value.to_le_bytes());
+    }
+    // A host without mesh shaders or barycentrics: other translations (and
+    // the key stays as it was elsewhere).
+    let fallbacks = victory_shader::emit::host_fallbacks();
+    if fallbacks != 0 {
+        hash.update(b"fallbacks");
+        hash.update(&fallbacks.to_le_bytes());
     }
     *hash.finalize().as_bytes()
 }
@@ -268,6 +275,28 @@ fn encode(s: &HostShader) -> Vec<u8> {
             word(&mut out, value);
         }
     }
+    // Last, and only for a mesh program made a compute program: entries
+    // stored before it read as they did.
+    if let Some(l) = &s.mesh_fallback {
+        for v in [l.threads, l.max_vertices, l.max_primitives, l.vertex_dwords, l.prim_dwords] {
+            word(&mut out, v);
+        }
+        word(&mut out, l.elements.len() as u32);
+        for e in &l.elements {
+            word(&mut out, e.name.len() as u32);
+            out.extend(e.name.as_bytes());
+            for v in [
+                e.index,
+                u32::from(e.kind),
+                u32::from(e.comp),
+                u32::from(e.cols),
+                u32::from(e.per_primitive),
+                e.offset,
+            ] {
+                word(&mut out, v);
+            }
+        }
+    }
     out
 }
 
@@ -336,7 +365,36 @@ fn decode(bytes: &[u8]) -> Option<HostShader> {
             shift: u8::try_from(r.word()?).ok().filter(|&s| s < 32)?,
         });
     }
+    let mesh_fallback = if r.0.is_empty() {
+        None
+    } else {
+        let [threads, max_vertices, max_primitives, vertex_dwords, prim_dwords] =
+            [r.word()?, r.word()?, r.word()?, r.word()?, r.word()?];
+        let n = r.word()? as usize;
+        let mut elements = Vec::with_capacity(n.min(64));
+        for _ in 0..n {
+            let name = String::from_utf8(r.list()?).ok()?;
+            elements.push(MeshElement {
+                name,
+                index: r.word()?,
+                kind: u8::try_from(r.word()?).ok()?,
+                comp: u8::try_from(r.word()?).ok()?,
+                cols: u8::try_from(r.word()?).ok()?,
+                per_primitive: r.word()? != 0,
+                offset: r.word()?,
+            });
+        }
+        Some(MeshLayout {
+            threads,
+            max_vertices,
+            max_primitives,
+            vertex_dwords,
+            prim_dwords,
+            elements,
+        })
+    };
     r.0.is_empty().then_some(HostShader {
+        mesh_fallback,
         stage,
         dxil,
         user_data,
@@ -380,7 +438,34 @@ mod tests {
                 byte_offset: 32,
                 shift: 5,
             }],
+            mesh_fallback: None,
         }
+    }
+
+    /// A mesh program made a compute program keeps its layout through the
+    /// cache.
+    #[test]
+    fn mesh_layouts_survive_the_cache() {
+        let mut s = shader();
+        s.stage = HwStage::Ms;
+        s.mesh_fallback = Some(MeshLayout {
+            threads: 64,
+            max_vertices: 64,
+            max_primitives: 124,
+            vertex_dwords: 12,
+            prim_dwords: 1,
+            elements: vec![MeshElement {
+                name: "SV_Position".into(),
+                index: 0,
+                kind: 3,
+                comp: 9,
+                cols: 4,
+                per_primitive: false,
+                offset: 0,
+            }],
+        });
+        assert_eq!(decode(&encode(&s)), Some(s));
+        assert_eq!(decode(&encode(&shader())), Some(shader()));
     }
 
     #[test]

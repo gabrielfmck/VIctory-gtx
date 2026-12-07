@@ -61,6 +61,11 @@ pub const SLOT_STRIDES_COUNT: u32 = 1 << 21;
 pub const SLOT_MEMORY: u8 = 254;
 /// See [`SLOT_MEMORY`].
 pub const SLOT_FAULTS: u8 = 253;
+/// A mesh program translated as a compute program (a host without mesh
+/// shaders) stores its vertices and primitives in the raw buffer
+/// `u<SLOT_MESH_OUT>` in [`ROOT_CBV_SPACE`] ([`super::MeshLayout`]); the
+/// vertex program that draws them reads it as `t<SLOT_MESH_OUT>`.
+pub const SLOT_MESH_OUT: u8 = 251;
 /// Entries of the [`SLOT_MEMORY`] directory: title addresses below 128 GiB.
 pub const MEMORY_PAGES: u32 = 1 << 21;
 /// In a directory entry's first dword: shaders do not store there by address
@@ -208,6 +213,9 @@ pub(crate) struct Shader {
     pub prims: Vec<SigElement>,
     /// A mesh shader (`threads` is its thread-group size).
     pub mesh: Option<Mesh>,
+    /// The mesh shader is made a compute program that stores its outputs
+    /// (a host without mesh shaders): `finish` declares it as one.
+    pub mesh_compute: bool,
     /// A geometry shader (the rectangle stage, `rect.rs`); `pixel` is false.
     pub geometry: Option<Geometry>,
     /// Dwords of user data the shader reads (0: no user-data buffer).
@@ -272,6 +280,7 @@ impl Shader {
             outputs: Vec::new(),
             prims: Vec::new(),
             mesh: None,
+            mesh_compute: false,
             geometry: None,
             user_data: 0,
             samplers: 0,
@@ -528,6 +537,33 @@ impl Shader {
 
     /// The finished container.
     pub fn finish(mut self) -> Vec<u8> {
+        if self.mesh_compute {
+            // Its outputs went to the buffer: a compute program of the same
+            // thread group.
+            self.mesh = None;
+            self.outputs.clear();
+            self.prims.clear();
+        }
+        if self.pixel && !super::lower::host_barycentrics() {
+            // Barycentrics as an ordinary float3 input, a row of its own
+            // each, which the vertex stage writes.
+            let mut next = self
+                .inputs
+                .iter()
+                .filter_map(|e| e.row)
+                .map(|r| r + 1)
+                .max()
+                .unwrap_or(0);
+            for e in self.inputs.iter_mut().filter(|e| e.kind == 28) {
+                e.kind = 0;
+                e.name = super::BARY_INPUT.into();
+                e.comp = 9;
+                e.row = Some(next);
+                e.col = 0;
+                e.cols = 3;
+                next += 1;
+            }
+        }
         if self.pixel {
             // Reading a per-vertex value with attributeAtVertex needs a
             // constant input, even when the source declaration was smooth.
