@@ -147,8 +147,21 @@ its pieces help here anyway:
   downloads nothing: compiled pipelines belong to one GPU and driver. Here the
   same is `VICTORY_PIPELINE_BOOK=1` (records them) plus `victory warm`
   (compiles them in child processes). `Play-GTX1060.cmd` turns the record on
-  and runs `warm --used` before each start (`VICTORY_WARM=used|all|0`).
+  and, by default (`VICTORY_WARM=ingame`, i.e. `VICTORY_WARM_INGAME=all`),
+  compiles every known pipeline from a thread of the running title while its
+  title screen shows, the count on the picture ("PIPELINES n/total", in the
+  numbers panel's header; `VICTORY_WARM_JOBS` processes, default a quarter of
+  the cores). `VICTORY_WARM=used|all` does it before the start instead, `0` not.
 - **NVIDIA shader heap.** The driver keeps compiled shader code in a 512 MiB
   heap by default; when it fills, the device is removed (`0x887A0005`).
   `victory nv-profile --mb 1024` (administrator prompt) sets driver setting
   `0x001ABC0F` for `victory.exe` (ported from larp / Darner, GPL-3.0-or-later).
+
+- **Checked and not taken (yet).** larp ships a list of 1,981 early pipeline
+  keys in the same key form (1,467 already in this machine's own list of 2,340:
+  little to gain). Its built-in FSR 3/4 frame generation (`fsrfg.rs`, `ffx.rs`
+  and the presenter in `dlssfg.rs`, ~3,000 lines plus AMD's runtime DLLs) would
+  replace Lossless Scaling, but needs a base frame rate this card does not reach
+  yet. Darner mouse and keyboard and the F7 first-person view are GPL-3.0 ports
+  for later. Its DSP crackle switch does not apply: the convolutions are not
+  computed here at all.

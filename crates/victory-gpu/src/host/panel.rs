@@ -64,6 +64,24 @@ fn shown() -> &'static AtomicBool {
     SHOWN.get_or_init(|| AtomicBool::new(asked()))
 }
 
+/// A line shown over the panel's header while set (the pipelines compiled
+/// during the title screen, `victory run` with `VICTORY_WARM_INGAME`): the
+/// panel is shown while there is one, F3 or not.
+static NOTE: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
+
+pub(super) fn set_note(note: Option<String>) {
+    *NOTE.lock().unwrap_or_else(|e| e.into_inner()) = note;
+}
+
+fn note() -> Option<String> {
+    NOTE.lock().unwrap_or_else(|e| e.into_inner()).clone()
+}
+
+/// Shown now, by F3 or for a note.
+fn visible() -> bool {
+    shown().load(Ordering::Relaxed) || NOTE.lock().is_ok_and(|n| n.is_some())
+}
+
 /// F3 was pressed since the last call, with one of our windows in front.
 fn pressed() -> bool {
     static DOWN: AtomicBool = AtomicBool::new(false);
@@ -488,6 +506,7 @@ struct Snapshot {
     sys_ram_total_gb: f64,
     sys_commit_gb: f64,
     history_ms: Vec<f32>,
+    note: Option<String>,
 }
 
 fn gib(bytes: u64) -> f64 {
@@ -544,9 +563,13 @@ fn paint_hud(s: &Snapshot) -> Canvas {
     let mut c = Canvas::new(BASE_W, BASE_H, BG);
     c.border(0, 0, BASE_W, BASE_H, BORDER);
 
-    // 1. Large coloured FPS header.
-    let fps_str = format!("{:.0} FPS", s.fps.round());
-    c.text(14, 12, 4, fps_color(s.fps), &fps_str);
+    // 1. Large coloured FPS header (or the note in its place).
+    if let Some(note) = &s.note {
+        c.text(14, 16, 3, YELLOW, &trunc(note, 22));
+    } else {
+        let fps_str = format!("{:.0} FPS", s.fps.round());
+        c.text(14, 12, 4, fps_color(s.fps), &fps_str);
+    }
     // Subtle FPS decimal & ms badge on the right of the header.
     let badge = format!("{:.1} FPS", s.fps);
     c.text(BASE_W - 14 - badge.len() as u32 * 12, 24, 2, MUTED, &badge);
@@ -763,7 +786,7 @@ impl Panel {
         if pressed() {
             shown().fetch_xor(true, Ordering::Relaxed);
         }
-        if !shown().load(Ordering::Relaxed) {
+        if !visible() {
             self.frames = 0;
             return;
         }
@@ -855,6 +878,7 @@ impl Panel {
             sys_ram_total_gb: gib(sys_total),
             sys_commit_gb: gib(sys_commit),
             history_ms: self.history.iter().copied().collect(),
+            note: note(),
         });
         self.changed = true;
         (self.since, self.frames, self.worst) = (now, 0, 0.0);
@@ -872,7 +896,7 @@ impl Panel {
         format: DXGI_FORMAT,
     ) {
         self.last_size = (width, height);
-        if !shown().load(Ordering::Relaxed) || self.failed {
+        if !visible() || self.failed {
             return;
         }
         let Some(snap) = self.snap.as_ref() else {

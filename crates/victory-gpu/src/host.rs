@@ -3865,6 +3865,11 @@ pub(crate) mod awake;
 mod card_steps;
 pub(crate) mod indirects;
 mod panel;
+
+/// A line shown on the picture (in the numbers panel's header) while set.
+pub fn set_screen_note(note: Option<String>) {
+    panel::set_note(note);
+}
 mod place;
 pub(crate) mod rec;
 mod send;

@@ -48,8 +48,16 @@ if not defined VICTORY_EXE if exist "%~dp0target\release\victory.exe" (
   set "VICTORY_EXE=%~dp0target\release\victory-gtx.exe"
 )
 
+rem   VICTORY_WARM=ingame (default): nothing before the start; during the title
+rem   screen every known pipeline is compiled (the ones used before first), the
+rem   count shown on the picture ("PIPELINES n/total"). Wait for "PIPELINES READY"
+rem   before pressing A. VICTORY_WARM_JOBS sets the processes (default 3).
 if not defined VICTORY_PIPELINE_BOOK set "VICTORY_PIPELINE_BOOK=1"
-if not defined VICTORY_WARM set "VICTORY_WARM=used"
+if not defined VICTORY_WARM set "VICTORY_WARM=ingame"
+if /i "%VICTORY_WARM%"=="ingame" (
+  if not defined VICTORY_WARM_INGAME set "VICTORY_WARM_INGAME=all"
+  goto :warm_done
+)
 if not defined VICTORY_CACHE_DIR set "VICTORY_CACHE_DIR=%LOCALAPPDATA%\VIctory\cache-pareto"
 set "warm_exe=%~dp0target\release\victory.exe"
 if defined VICTORY_EXE set "warm_exe=%VICTORY_EXE%"

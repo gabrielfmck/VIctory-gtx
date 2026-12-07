@@ -31,8 +31,60 @@ pub fn run(jobs: Option<usize>, limit: Option<usize>, again: bool, used: bool, t
     if let Some(these) = these {
         return make(&dir, &these);
     }
-    let began = Instant::now();
     victory_hle::known_pipelines::use_translations(dir.with_file_name("shaders"));
+    warm(&dir, jobs, limit, again, used, &|_, _| {})
+}
+
+/// `VICTORY_WARM_INGAME=all` (or `used`): the same, from a thread of the
+/// running title (`victory run`) while its title screen shows, with the count
+/// on the picture ("PIPELINES n/total"). The children run at idle priority;
+/// `VICTORY_WARM_JOBS` sets how many (default a quarter of the logical
+/// cores). The title's own translations are used (same cache folder).
+pub fn in_game() {
+    let Some(mode) = std::env::var("VICTORY_WARM_INGAME").ok().map(|v| v.trim().to_ascii_lowercase()) else {
+        return;
+    };
+    let used = match mode.as_str() {
+        "all" | "1" => false,
+        "used" => true,
+        _ => return,
+    };
+    let jobs = std::env::var("VICTORY_WARM_JOBS")
+        .ok()
+        .and_then(|v| v.trim().parse::<usize>().ok())
+        .filter(|&n| n > 0)
+        .unwrap_or_else(|| std::thread::available_parallelism().map_or(4, |n| n.get()) / 4)
+        .max(1);
+    let _ = std::thread::Builder::new().name("victory-warm".into()).spawn(move || {
+        // Let the title make its device and window first.
+        std::thread::sleep(Duration::from_secs(10));
+        let Ok(dir) = folder() else { return };
+        let note = |text: String| victory_gpu::set_screen_note(Some(text));
+        note("PIPELINES 0/...".into());
+        let ended = warm(&dir, Some(jobs), None, false, used, &|done, total| {
+            note(format!("PIPELINES {done}/{total}"));
+        });
+        if let Err(e) = ended {
+            eprintln!("pipelines not compiled during the title screen: {e:#}");
+        }
+        note("PIPELINES READY".into());
+        std::thread::sleep(Duration::from_secs(8));
+        victory_gpu::set_screen_note(None);
+    });
+}
+
+/// Makes the known pipelines not made before; `progress` is told how many
+/// are made of how many, as they are.
+fn warm(
+    dir: &Path,
+    jobs: Option<usize>,
+    limit: Option<usize>,
+    again: bool,
+    used: bool,
+    progress: &(dyn Fn(usize, usize) + Sync),
+) -> Result<()> {
+    let dir = dir.to_path_buf();
+    let began = Instant::now();
     let fingerprint = known::fingerprint();
     let done_file = dir.join("warm-done.txt");
     let bad_file = dir.join("warm-bad.txt");
@@ -89,6 +141,9 @@ pub fn run(jobs: Option<usize>, limit: Option<usize>, again: bool, used: bool, t
                             state.0.push(ms);
                             state.1 += usize::from(!there);
                             let count = state.0.len();
+                            if count % 25 == 0 {
+                                progress(count, all.len());
+                            }
                             if count % 1000 == 0 {
                                 println!("{count} of {}, {:.0} s", all.len(), began.elapsed().as_secs_f64());
                             }
@@ -112,6 +167,7 @@ pub fn run(jobs: Option<usize>, limit: Option<usize>, again: bool, used: bool, t
         }
     });
     let (mut times, refused, crashed) = state.into_inner().unwrap_or_else(|e| e.into_inner());
+    progress(times.len(), all.len());
     times.sort_by(f64::total_cmp);
     let at = |q: f64| times.get((times.len() as f64 * q) as usize).copied().unwrap_or(0.0);
     println!(
