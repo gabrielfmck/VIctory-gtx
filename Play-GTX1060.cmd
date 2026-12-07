@@ -11,7 +11,13 @@ rem First launch after an update: precompile the shaders again (the cache key ch
 rem   target\release\victory.exe shaders D:\dump
 
 rem --- Ray tracing off: the ambient estimate (VICTORY_AMBIENT) stands in for it ---
+rem The console's ray tests are plain compute code here (no DXR / RayQuery); with the
+rem structure builder off and VICTORY_BVH_MISS=1 (from Play-4GB-VRAM.cmd) every ray
+rem misses and takes the sky's light (CS_RayMiss).
 if not defined VICTORY_BVH_BUILDER set "VICTORY_BVH_BUILDER=0"
+rem A floor of ambient light in rooms no lamp reaches (shaded in creases), so shadows
+rem indoors are not pitch black. 0 = off; try 0.1 to 0.25.
+if not defined VICTORY_AMBIENT_FLOOR set "VICTORY_AMBIENT_FLOOR=0.15"
 
 rem --- Mesh fallback: the buffer one mesh dispatch stores its vertices in ---
 if not defined VICTORY_MESH_BUFFER_MB set "VICTORY_MESH_BUFFER_MB=512"
