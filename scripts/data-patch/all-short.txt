@@ -1,0 +1,45 @@
+# Lighter NPCs and vehicles: how many of them get each costly system (gestures, face, footsteps, audio, look-at, driving AI...).
+# The others stay visible but simplified. Format: <before> => <after> @ <file> (same length on both sides).
+DesiredCount value="250" => DesiredCount value="050" @ <CEntityComponentLodManagerData>
+DesiredCount value="200" => DesiredCount value="040" @ <CEntityComponentLodManagerData>
+DesiredCount value="140" => DesiredCount value="025" @ <CEntityComponentLodManagerData>
+DesiredCount value="120" => DesiredCount value="020" @ <CEntityComponentLodManagerData>
+DesiredCount value="100" => DesiredCount value="020" @ <CEntityComponentLodManagerData>
+DesiredCount value="80" => DesiredCount value="15" @ <CEntityComponentLodManagerData>
+DesiredCount value="60" => DesiredCount value="12" @ <CEntityComponentLodManagerData>
+DesiredCount value="45" => DesiredCount value="08" @ <CEntityComponentLodManagerData>
+DesiredCount value="40" => DesiredCount value="06" @ <CEntityComponentLodManagerData>
+DesiredCount value="30" => DesiredCount value="04" @ <CEntityComponentLodManagerData>
+DesiredCount value="25" => DesiredCount value="05" @ <CEntityComponentLodManagerData>
+DesiredCount value="20" => DesiredCount value="04" @ <CEntityComponentLodManagerData>
+DesiredCount value="15" => DesiredCount value="03" @ <CEntityComponentLodManagerData>
+# Very short draw distance: detailed models only close to the camera, far less to stream from the disk.
+# Distant scenery keeps its low-detail version so the horizon does not turn empty.
+lod_mult_hd *= 0.3
+lod_mult_orphanhd *= 0.3
+lod_mult_lod *= 0.45
+lod_mult_vehicle *= 0.35
+lod_mult_grass *= 0.2
+lod_mult *= 0.45
+lod_mult_environment_hd *= 0.3
+lod_mult_environment_orphanhd *= 0.3
+lod_mult_environment_lod *= 0.45
+lod_mult_terrain_hd *= 0.5
+lod_mult_terrain_lod *= 0.7
+lod_mult_batch_lod *= 0.5
+dir_shadow_distance_multiplier *= 0.35
+reflection_lod_range_end *= 0.25
+reflection_slod_range_end *= 0.35
+# Lighter shadows: fewer sun shadow cascades (each one draws the scene again), lower shadow
+# quality, simpler models in shadows, fewer local light shadow cascades, softer hair.
+# Format: <tag> := <value> sets the time-of-day values, <tag> *= <factor> scales them.
+dir_shadow_num_cascades := 2
+dir_shadow_quality := 2
+directional_shadow_highest_drawable_lod := 1
+directional_shadow_highest_ped_lod := 1
+directional_shadow_highest_vehicle_lod := 1
+directional_shadow_highest_fragment_lod := 1
+light_shadow_num_local_cascades := 1
+light_shadow_highest_drawable_lod := 1
+light_shadow_fade_distance_mult *= 0.5
+hair_quality := 0

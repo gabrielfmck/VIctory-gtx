@@ -365,6 +365,7 @@ static RESIDENT: [std::sync::atomic::AtomicU64; 3] = [const { std::sync::atomic:
 pub(crate) fn keep_freed() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     *ON.get_or_init(|| std::env::var_os("VICTORY_KEEP_FREED").is_none_or(|v| v != "0"))
+        && !crate::residency::commit_tight()
 }
 
 /// Effective idle timeout (in milliseconds) for system-RAM caches (staging
@@ -490,7 +491,10 @@ fn sweep_now() {
     crate::book::check();
     crate::residency::refresh();
     let pressured = crate::residency::pressured();
-    if pressured {
+    if crate::residency::commit_tight() {
+        crate::list::trim_idle();
+    }
+    if pressured || crate::residency::commit_tight() {
         trim_spare_chunks();
         if crate::residency::critical_commit() {
             bury_now(FINISHED.load(Ordering::Acquire));
@@ -3865,6 +3869,7 @@ pub(crate) mod awake;
 mod card_steps;
 pub(crate) mod indirects;
 mod panel;
+pub(crate) mod passtime;
 
 /// A line shown on the picture (in the numbers panel's header) while set.
 pub fn set_screen_note(note: Option<String>) {
@@ -9493,6 +9498,7 @@ impl Host {
             let _ = p.swap_chain.Present(0, DXGI_PRESENT(0));
             showing.next("the frame meter");
             p.panel.frame(p.meter.line_due());
+            passtime::frame();
             p.meter.frame(p.hwnd);
             showing.end();
             #[cfg(feature = "diagnostics")]

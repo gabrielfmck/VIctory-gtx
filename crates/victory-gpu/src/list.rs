@@ -240,6 +240,32 @@ static IDLE: std::sync::Mutex<(Vec<Idle>, u64)> = std::sync::Mutex::new((Vec::ne
 #[cfg(windows)]
 const IDLE_MOST: (usize, u64) = (512, 256 << 20);
 
+/// The most host lists kept idle while the PC's memory or Windows' commit
+/// is short (ScarlettPort 745d6f3 via Lanza17: ~350 MB less commit).
+#[cfg(windows)]
+const IDLE_TIGHT: usize = 32;
+
+#[cfg(windows)]
+fn idle_most() -> usize {
+    if crate::residency::pressured() || crate::residency::commit_tight() { IDLE_TIGHT } else { IDLE_MOST.0 }
+}
+
+/// Under memory pressure: idle host lists past [`IDLE_TIGHT`] go.
+#[cfg(windows)]
+pub(crate) fn trim_idle() {
+    let gone: Vec<Idle> = {
+        let mut idle = IDLE.lock().unwrap_or_else(|e| e.into_inner());
+        if idle.0.len() <= IDLE_TIGHT {
+            return;
+        }
+        let over = idle.0.len() - IDLE_TIGHT;
+        let gone: Vec<Idle> = idle.0.drain(..over).collect();
+        idle.1 -= gone.iter().map(|g| g.1).sum::<u64>();
+        gone
+    };
+    drop(gone);
+}
+
 /// Whether host lists that have run are used again (on by default;
 /// `VICTORY_LIST_POOL=0`: each is made new and thrown away, as before).
 #[cfg(windows)]
@@ -279,7 +305,7 @@ pub(crate) fn recycle(lists: Vec<Detached>, ran: &[usize]) {
         // The descriptor slots and the upload memory its commands named.
         drop(_state);
         drop(_uploads);
-        if !ran.contains(&i) || IDLE.lock().unwrap_or_else(|e| e.into_inner()).0.len() >= IDLE_MOST.0 {
+        if !ran.contains(&i) || IDLE.lock().unwrap_or_else(|e| e.into_inner()).0.len() >= idle_most() {
             continue;
         }
         // As the title's reset does: what the list kept for its commands
@@ -287,7 +313,7 @@ pub(crate) fn recycle(lists: Vec<Detached>, ran: &[usize]) {
         host.reset();
         let bytes = host.scratch_kept();
         let mut idle = IDLE.lock().unwrap_or_else(|e| e.into_inner());
-        if idle.0.len() < IDLE_MOST.0 && idle.1 + bytes <= IDLE_MOST.1 {
+        if idle.0.len() < idle_most() && idle.1 + bytes <= IDLE_MOST.1 {
             idle.0.push(Idle(host, bytes));
             idle.1 += bytes;
         }
@@ -1560,7 +1586,12 @@ extern "system" fn sync(this: This, flags: u32, control: u32, address: u64, size
     #[cfg(windows)]
     {
         with_state(this, |_, state| state.synced());
-        if let Some(list) = host_list(this) {
+        let mut idle = false;
+        with_state(this, |_, state| {
+            idle = state.idle_sync();
+            state.waited_for_writes();
+        });
+        if !idle && let Some(list) = host_list(this) {
             use windows::Win32::Graphics::Direct3D12::D3D12_RESOURCE_BARRIER;
             #[cfg(feature = "diagnostics")]
             {
@@ -2153,10 +2184,17 @@ extern "system" fn barrier_groups(this: This, count: u32, _groups: *const u8) {
     {
         use windows::Win32::Graphics::Direct3D12::D3D12_RESOURCE_BARRIER;
         with_state(this, |_, state| state.synced());
-        // SAFETY: the same layout; no resource named.
-        let barrier = unsafe { std::mem::transmute::<Barrier, D3D12_RESOURCE_BARRIER>(UAV_BARRIER) };
-        // SAFETY: an open list.
-        unsafe { list.list.barriers(&[barrier]) };
+        let mut idle = false;
+        with_state(this, |_, state| {
+            idle = state.idle_sync();
+            state.waited_for_writes();
+        });
+        if !idle {
+            // SAFETY: the same layout; no resource named.
+            let barrier = unsafe { std::mem::transmute::<Barrier, D3D12_RESOURCE_BARRIER>(UAV_BARRIER) };
+            // SAFETY: an open list.
+            unsafe { list.list.barriers(&[barrier]) };
+        }
     }
     #[cfg(not(windows))]
     let _ = (this, count);

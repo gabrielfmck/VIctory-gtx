@@ -2267,6 +2267,9 @@ pub(crate) fn let_go_idle() {
     if !*ON.get_or_init(|| std::env::var_os("VICTORY_TEXTURE_SWEEP").is_none_or(|v| v != "0")) {
         return;
     }
+    // Placed textures whose memory the title freed (ScarlettPort 745d6f3 via
+    // Lanza17/VIctory-GTX1060-ES, GPL-3.0).
+    forget_placed();
     // Copies replaced by ones with more levels, as any let go.
     {
         let mut replaced = REPLACED.lock().unwrap_or_else(|e| e.into_inner());
@@ -4892,4 +4895,114 @@ float4 lit() : SV_Target { return 1.0; }
         assert_eq!((more.base, d.Width, d.MipLevels), (0, 256, 9));
         assert!(more.serial != copy.serial && more.grown.load(std::sync::atomic::Ordering::Relaxed));
     }
+}
+
+/// Title memory freed or unmapped, for [`forget_placed`] (merged as they come).
+#[cfg(windows)]
+static PLACED_FREED: std::sync::Mutex<Vec<(u64, u64)>> = std::sync::Mutex::new(Vec::new());
+
+/// Placed textures forgotten, whose host copy is let go once idle.
+#[cfg(windows)]
+static PLACED_LEFT: std::sync::Mutex<Vec<usize>> = std::sync::Mutex::new(Vec::new());
+
+/// The title freed or unmapped `[at, at + len)`: placed textures there are
+/// forgotten at the next sweep (a texture placed there again is a new one),
+/// and their host copies go once nothing uses them (ScarlettPort 745d6f3 via
+/// Lanza17/VIctory-GTX1060-ES, GPL-3.0). Without it every placed texture the
+/// title ever had keeps its entry, and its card copy until idle.
+#[cfg(windows)]
+pub(crate) fn placed_freed(at: u64, len: u64) {
+    const MOST: usize = 1 << 14;
+    if len == 0 {
+        return;
+    }
+    let end = at.saturating_add(len);
+    let mut ranges = PLACED_FREED.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(last) = ranges.last_mut()
+        && last.1 == at
+    {
+        last.1 = end;
+        return;
+    }
+    if ranges.len() >= MOST {
+        let low = ranges.iter().map(|r| r.0).min().unwrap_or(at).min(at);
+        let high = ranges.iter().map(|r| r.1).max().unwrap_or(end).max(end);
+        ranges.clear();
+        ranges.push((low, high));
+    } else {
+        ranges.push((at, end));
+    }
+}
+
+#[cfg(windows)]
+fn forget_placed() {
+    use std::sync::atomic::Ordering::Relaxed;
+    let ranges = std::mem::take(&mut *PLACED_FREED.lock().unwrap_or_else(|e| e.into_inner()));
+    if !ranges.is_empty() {
+        let forgotten: Vec<usize> = {
+            let mut map = PLACED_TEXTURES.lock().unwrap_or_else(|e| e.into_inner());
+            let mut keys = Vec::new();
+            for &(at, end) in &ranges {
+                if end > at {
+                    keys.extend(map.range((at, [0; 14])..(end, [0; 14])).map(|(key, _)| *key));
+                }
+            }
+            keys.into_iter().filter_map(|key| map.remove(&key)).collect()
+        };
+        #[cfg(feature = "diagnostics")]
+        {
+            let mut raw = PLACED_RAW.lock().unwrap_or_else(|e| e.into_inner());
+            let keys: Vec<(u64, [u32; 14])> = ranges
+                .iter()
+                .filter(|r| r.1 > r.0)
+                .flat_map(|&(at, end)| raw.range((at, [0; 14])..(end, [0; 14])).copied().collect::<Vec<_>>())
+                .collect();
+            for key in keys {
+                raw.remove(&key);
+            }
+        }
+        PLACED_LEFT.lock().unwrap_or_else(|e| e.into_inner()).extend(forgotten);
+    }
+    let left = std::mem::take(&mut *PLACED_LEFT.lock().unwrap_or_else(|e| e.into_inner()));
+    if left.is_empty() {
+        return;
+    }
+    const IDLE_MS: u64 = 1000;
+    const IDLE_FRAMES: u64 = 4;
+    let mut keep = Vec::new();
+    for at in left {
+        // SAFETY: placed textures are never freed (`PLACED_TEXTURES`).
+        let r = unsafe { &*(at as *const Resource) };
+        if !fills(&r.desc) || crate::texture::host_wrote(at) {
+            continue;
+        }
+        let gone = {
+            let mut made = r.host.made.lock().unwrap_or_else(|e| e.into_inner());
+            match made.as_ref() {
+                None => None,
+                Some((host, _))
+                    if crate::host::long_ago(r.host.used.load(Relaxed), IDLE_MS, IDLE_FRAMES)
+                        && std::sync::Arc::strong_count(host) == 1
+                        && crate::host::references(&host.texture) == 1 =>
+                {
+                    crate::texture::unstage(at as This);
+                    r.host.wanted.store(u32::MAX, Relaxed);
+                    made.take()
+                }
+                Some(_) => {
+                    keep.push(at);
+                    None
+                }
+            }
+        };
+        if let Some((host, _)) = gone {
+            r.host.gone.store(true, Relaxed);
+            KINDS[2].fetch_add(1, Relaxed);
+            KINDS[3].fetch_add(host.bytes, Relaxed);
+            crate::host::retire(host);
+        }
+    }
+    const LEFT_MOST: usize = 1 << 16;
+    keep.truncate(LEFT_MOST);
+    PLACED_LEFT.lock().unwrap_or_else(|e| e.into_inner()).extend(keep);
 }

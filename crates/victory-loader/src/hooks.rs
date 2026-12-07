@@ -164,7 +164,9 @@ fn parse_scale(text: &str) -> Option<f32> {
 pub(crate) unsafe fn resolution_levers(base: usize, hash: &blake3::Hash) -> usize {
     let scale = std::env::var(RENDER_SCALE_ENV).ok();
     let own = std::env::var_os(OWN_UPSCALER_ENV).is_some_and(|v| v != "0");
-    if scale.is_none() && !own {
+    let shadows = low_shadows();
+    let volumetric = low_volumetric();
+    if scale.is_none() && !own && shadows.is_none() && !volumetric {
         return 0;
     }
     // Every image the loader maps comes here (the title's DLLs too); only
@@ -174,6 +176,25 @@ pub(crate) unsafe fn resolution_levers(base: usize, hash: &blake3::Hash) -> usiz
         return 0;
     }
     let mut applied = 0;
+    if let Some(tier) = shadows {
+        let mut code = SHADOW_RES.to_vec();
+        code[12..19].copy_from_slice(&match tier {
+            0 => [0xba, 0x00, 0x00, 0x00, 0x00, 0x89, 0xd0],
+            1 => [0xba, 0x01, 0x00, 0x00, 0x00, 0x89, 0xd0],
+            2 => [0xba, 0x02, 0x00, 0x00, 0x00, 0x89, 0xd0],
+            _ => [0xba, 0x01, 0x00, 0x00, 0x00, 0xeb, 0x0b],
+        });
+        let p = Patch { what: "engine: shadow map resolution tier", rva: 0x1ce8bb0, expect: SHADOW_RES, new: &code };
+        // SAFETY: forwarded from this function's contract.
+        applied += usize::from(unsafe { apply(base, &p) });
+    }
+    if volumetric {
+        let mut code = VOLUMETRIC_RES.to_vec();
+        code[16..19].copy_from_slice(&[0x90, 0x90, 0x90]);
+        let p = Patch { what: "engine: volumetric/reflection map 128 px", rva: 0x1c9bea0, expect: VOLUMETRIC_RES, new: &code };
+        // SAFETY: forwarded from this function's contract.
+        applied += usize::from(unsafe { apply(base, &p) });
+    }
     if own {
         // SAFETY: forwarded from this function's contract.
         applied += usize::from(unsafe { apply(base, &OWN_UPSCALER) });
@@ -198,6 +219,43 @@ pub(crate) unsafe fn resolution_levers(base: usize, hash: &blake3::Hash) -> usiz
     }
     applied
 }
+
+/// `VICTORY_LOW_SHADOWS`: the title's shadow map resolution tier, from
+/// RAGE 9 engine sites of build 1.0.2.1 (ToLIManl/VIctory-Hydra, from
+/// HSgod/ps5-fpsunlocker-gta6, via Lanza17/VIctory-GTX1060-ES, GPL-3.0):
+/// `med`/`1536` (tier 0), `low`/`1280`/`1` (tier 1), `high`/`2048` (tier 2),
+/// `ultra`/`1024`/`2` (1024 px). Unset or `0`: the title's own.
+fn low_shadows() -> Option<u8> {
+    let spec = std::env::var("VICTORY_LOW_SHADOWS").ok()?;
+    match spec.trim().to_ascii_lowercase().as_str() {
+        "med" | "medium" | "1536" => Some(0),
+        "1" | "low" | "1280" => Some(1),
+        "high" | "2048" => Some(2),
+        "2" | "ultra" | "ultralow" | "1024" => Some(3),
+        _ => None,
+    }
+}
+
+/// `VICTORY_LOW_VOLUMETRIC=1`: the volumetric/reflection maps at 128 px
+/// with 7 levels (same source as [`low_shadows`]).
+fn low_volumetric() -> bool {
+    std::env::var("VICTORY_LOW_VOLUMETRIC")
+        .ok()
+        .is_some_and(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "1" | "on" | "low" | "128"))
+}
+
+/// The shadow map resolution tier lookup of build 1.0.2.1 (at 0x1ce8bb0).
+const SHADOW_RES: &[u8] = &[
+    0x56, 0x57, 0x53, 0x48, 0x83, 0xec, 0x20, 0xbe, 0x00, 0x04, 0x00, 0x00, 0x83, 0xfa, 0x03, 0x77, 0x0d, 0x89,
+    0xd0, 0x4c, 0x8d, 0x15, 0x2e, 0x64, 0x6f, 0x04, 0x41, 0x8b, 0x34, 0x82, 0x48, 0x8b, 0x7c, 0x24, 0x60,
+];
+
+/// The volumetric/reflection map resolution setter of build 1.0.2.1 (at 0x1c9bea0).
+const VOLUMETRIC_RES: &[u8] = &[
+    0x31, 0xc0, 0x85, 0xc9, 0xb9, 0x80, 0x00, 0x00, 0x00, 0xc6, 0x05, 0xc4, 0x8b, 0x8b, 0x06, 0x01, 0x0f, 0x9f,
+    0xc0, 0xc4, 0xe2, 0x79, 0xf7, 0xc9, 0x89, 0x05, 0x82, 0x57, 0x8b, 0x06, 0x83, 0xc0, 0x07, 0x89, 0x0d, 0x61,
+    0x57, 0x8b, 0x06, 0x89, 0x05, 0x5f, 0x57, 0x8b, 0x06, 0xc3,
+];
 
 /// # Safety
 /// See `disarm_watchdog`.

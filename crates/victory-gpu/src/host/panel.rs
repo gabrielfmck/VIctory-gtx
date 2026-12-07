@@ -1057,6 +1057,7 @@ mod tests {
             sys_ram_total_gb: 61.4,
             sys_commit_gb: 48.0,
             history_ms: vec![28.0, 31.0, 85.0, 32.0],
+            note: None,
         };
         let canvas = paint_hud(&snap);
         for scale in [1u32, 2] {

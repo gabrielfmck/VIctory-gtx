@@ -1,0 +1,12 @@
+# Fewer people and cars around the player: the NPC schedules (their daily lives) start closer and end sooner,
+# and far fewer of them are loaded at once. Same-length replacements.
+<MaxLoadedSchedules value="200" => <MaxLoadedSchedules value="060"
+<MaxLoadedSchedulePacks value="30" => <MaxLoadedSchedulePacks value="10"
+<StartScheduleDistance value="60.000000" => <StartScheduleDistance value="35.000000"
+<StopScheduleDistance value="90.000000" => <StopScheduleDistance value="55.000000"
+<VehicleStartScheduleDistance value="35.000000" => <VehicleStartScheduleDistance value="20.000000"
+<VehicleStopScheduleDistance value="100.000000" => <VehicleStopScheduleDistance value="060.000000"
+<StartAmbientScheduleDistance value="75.000000" => <StartAmbientScheduleDistance value="40.000000"
+<StopAmbientScheduleDistance value="125.000000" => <StopAmbientScheduleDistance value="070.000000"
+<VehicleStartAmbientScheduleDistance value="35.000000" => <VehicleStartAmbientScheduleDistance value="20.000000"
+<VehicleStopAmbientScheduleDistance value="150.000000" => <VehicleStopAmbientScheduleDistance value="080.000000"

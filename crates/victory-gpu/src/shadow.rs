@@ -5111,6 +5111,62 @@ pub(crate) fn in_place_let_go(at: u64, len: u64) -> u64 {
     n
 }
 
+/// Whether a copy may go now: only the table holds it and only the copy holds
+/// its host buffer (ported from Lanza17/VIctory-GTX1060-ES, from ScarlettPort
+/// 745d6f3, GPL-3.0).
+fn unheld(shadow: &Arc<Shadow>) -> bool {
+    Arc::strong_count(shadow) == 1 && crate::host::references(&shadow.buffer) == 1
+}
+
+/// Whether copies of memory the title frees go at once ([`freed_let_go`]).
+/// Off by default; `VICTORY_FREED_COPIES=drop` turns it on (16 GB RAM).
+pub(crate) fn freed_drops() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("VICTORY_FREED_COPIES").ok().as_deref() == Some("drop"))
+}
+
+fn touching<V>(map: &BTreeMap<(u64, u64), V>, at: u64, end: u64) -> Vec<(u64, u64)> {
+    map.range((at.saturating_sub(WINDOW), 0)..(end, 0))
+        .map(|(key, _)| *key)
+        .filter(|key| key.0.saturating_add(key.1) > at && key.0 < end)
+        .collect()
+}
+
+/// The title frees or decommits `[at, at + len)`: unheld host copies of that
+/// memory go at once instead of when they are next looked at.
+pub(crate) fn freed_let_go(at: u64, len: u64) -> u64 {
+    if len == 0 || !freed_drops() {
+        return 0;
+    }
+    let end = at.saturating_add(len);
+    let mut gone: Vec<Arc<Shadow>> = Vec::new();
+    let there = !touching(&*LOOSE.read().unwrap_or_else(|e| e.into_inner()), at, end).is_empty();
+    if there {
+        let mut map = LOOSE.write().unwrap_or_else(|e| e.into_inner());
+        let keys: Vec<(u64, u64)> =
+            touching(&map, at, end).into_iter().filter(|key| map.get(key).is_some_and(unheld)).collect();
+        gone.extend(keys.into_iter().filter_map(|key| map.remove(&key)));
+    }
+    let any = buffers_read()
+        .range(..(end, 0))
+        .rev()
+        .take(256)
+        .any(|(_, entry)| entry.end > at && entry.shadow.as_ref().is_some_and(unheld));
+    if any {
+        let mut map = buffers();
+        for (_, entry) in map.range_mut(..(end, 0)).rev().take(256) {
+            if entry.end > at && entry.shadow.as_ref().is_some_and(unheld) {
+                gone.extend(entry.shadow.take());
+            }
+        }
+    }
+    let n = gone.len() as u64;
+    for shadow in gone {
+        crate::host::retire(shadow);
+    }
+    n
+}
+
 /// For the in-place census (`crate::inplace`): the title buffers (start,
 /// bytes, false) and the windows outside buffers that have a copy (start,
 /// bytes, true).

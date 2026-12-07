@@ -1,0 +1,17 @@
+# Very short draw distance: detailed models only close to the camera, far less to stream from the disk.
+# Distant scenery keeps its low-detail version so the horizon does not turn empty.
+lod_mult_hd *= 0.3
+lod_mult_orphanhd *= 0.3
+lod_mult_lod *= 0.45
+lod_mult_vehicle *= 0.35
+lod_mult_grass *= 0.2
+lod_mult *= 0.45
+lod_mult_environment_hd *= 0.3
+lod_mult_environment_orphanhd *= 0.3
+lod_mult_environment_lod *= 0.45
+lod_mult_terrain_hd *= 0.5
+lod_mult_terrain_lod *= 0.7
+lod_mult_batch_lod *= 0.5
+dir_shadow_distance_multiplier *= 0.35
+reflection_lod_range_end *= 0.25
+reflection_slod_range_end *= 0.35

@@ -165,3 +165,52 @@ its pieces help here anyway:
   yet. Darner mouse and keyboard and the F7 first-person view are GPL-3.0 ports
   for later. Its DSP crackle switch does not apply: the convolutions are not
   computed here at all.
+
+## Other GTX 10 forks (searched 07/12/2026)
+
+- **Lanza17/VIctory-GTX1060-ES** ("Ultra Potato", GPL-3.0): a GTX 1060 6 GB
+  from 313-500 ms to 85-109 ms of GPU a frame in the prison, mostly by
+  leaving whole effect families out by name (`VICTORY_SKIP_NAMES`, the same
+  container-name match as here) and by a 0.4 render scale at 720p. Taken:
+  its name list (ray-traced shadow/reflection resolves that still run with
+  every ray missing, mirrors, volumetric fog, SSR, bloom, decals, weathering,
+  shadow maps unless `VICTORY_GTX_SHADOWS=1`), `VICTORY_CARD_AWAKE=0`,
+  `VICTORY_CARD_WINDOWS_MB=768`, `VICTORY_MAX_ANISO=4`
+  (`Play-GTX1060.cmd`; `VICTORY_GTX_CUTS=0` turns the list off). Also ported
+  (07/12): one-page protection queries in write faults (`VICTORY_PAGE_ASK`,
+  on), Windows-commit pressure with a band (`residency::commit_tight`: idle
+  host lists 512 -> 32, freed copies not kept), placed textures forgotten when
+  their memory is freed or unmapped, host copies of freed memory dropped
+  (`VICTORY_FREED_COPIES=drop`), full barriers left out where nothing stored
+  since the last (`VICTORY_SKIP_IDLE_SYNCS=2`), the engine patches for shadow
+  and volumetric map sizes (`VICTORY_LOW_SHADOWS`, `VICTORY_LOW_VOLUMETRIC`)
+  and its card-memory and streaming values. Depth of field and motion blur
+  are not in our cut list: cutscenes broke without them.
+- **Mikulovefirefly/VIctory-GTX1080Ti**: `VICTORY_CARD_AWAKE=0` required on
+  Pascal; file-backed CPU mirrors and working-set trimming for 16 GB RAM.
+- **notsoviktoer/VIctory-GTX10-MeshEmu**: a d3d12.dll proxy doing mesh
+  emulation outside the emulator; 2-5 fps on a GTX 1070.
+
+## CPU and RAM: what other low-end forks measured (07/12/2026)
+
+On a Ryzen 5 3600 + 16 GB the wall in play is the CPU, not the card
+(Scrappyoff/VIctory-LowEnd: ~370 ms of the title's own CPU time a frame plus
+~420 ms of the layer's, over 6 cores). Ported:
+
+- **Data patching** (Scrappyoff, `crates/victory-hle/src/modules/datapatch.rs`,
+  `scripts/data-patch/`): the title's XML settings changed as DirectStorage
+  inflates them; `gtx1060.txt` = fewer NPCs in full detail, draw distance
+  x0.45-0.6, 2 sun shadow cascades, fewer NPC schedules (+1.7 to +3 fps there).
+- **`VICTORY_TITLE_PRIORITY_MAX=0`** (caiocpl/victory-low-end): the title's
+  spinning workers no longer run at "highest" (5-15 s freezes).
+- `VICTORY_PIPELINE_WORKERS=4` on 16 GB (Nextena caps compilers there).
+- `VICTORY_CARD_BUFFERS_MB=1024`: Impre-visible measured on a GTX 1660 6 GB that
+  below 1024 the whole gain is lost (275 ms -> 100 ms a frame).
+
+Not ported: larp itself (Bobby120120 measured larp v1.2.3 twice as fast as a
+VIctory fork on a CPU-bound PC; it has no path for cards without mesh
+shaders), FSR frame generation, Hydra's streaming pool size patch.
+
+Outside the code, measured by those forks: RAM at its rated speed (XMP/DOCP
+in the BIOS: +22 % on a Ryzen 5 3600, whose internal fabric runs at the RAM's
+clock) and a fixed 24-32 GB page file on an SSD.

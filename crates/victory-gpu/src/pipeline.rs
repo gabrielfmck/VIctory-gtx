@@ -69,6 +69,9 @@ pub(crate) struct Shader {
     /// First sweep at which only the shader cache owned this container.
     #[cfg(windows)]
     idle_since: std::sync::atomic::AtomicU64,
+    /// Whether `VICTORY_SKIP_NAMES` names it (worked out once).
+    #[cfg(windows)]
+    named_skip: OnceLock<bool>,
 }
 
 impl std::fmt::Debug for Shader {
@@ -131,6 +134,8 @@ fn shader(stage: &'static str, bytes: &[u8]) -> Arc<Shader> {
                 translated: OnceLock::new(),
                 #[cfg(windows)]
                 idle_since: std::sync::atomic::AtomicU64::new(0),
+                #[cfg(windows)]
+                named_skip: OnceLock::new(),
             })
         })
         .clone();
@@ -641,12 +646,34 @@ fn skipped_shader_in(shaders: &[Arc<Shader>]) -> Option<&str> {
         }
         parsed
     });
-    if hashes.is_empty() {
+    // `VICTORY_SKIP_NAMES=CS_InterpolateStrands,Operation_`: shaders whose
+    // container holds one of these names (every variant of a family).
+    static NAMES: OnceLock<Vec<Vec<u8>>> = OnceLock::new();
+    let names = NAMES.get_or_init(|| {
+        let names: Vec<Vec<u8>> = std::env::var("VICTORY_SKIP_NAMES")
+            .unwrap_or_default()
+            .split(',')
+            .map(str::trim)
+            .filter(|n| n.len() >= 4)
+            .map(|n| n.as_bytes().to_vec())
+            .collect();
+        if !names.is_empty() {
+            tracing::warn!(count = names.len(), "VICTORY_SKIP_NAMES active");
+        }
+        names
+    });
+    if hashes.is_empty() && names.is_empty() {
         return None;
     }
     shaders
         .iter()
-        .find(|shader| hashes.contains(&shader.hash))
+        .find(|shader| {
+            hashes.contains(&shader.hash)
+                || (!names.is_empty()
+                    && *shader.named_skip.get_or_init(|| {
+                        names.iter().any(|n| shader.container.windows(n.len()).any(|w| w == n.as_slice()))
+                    }))
+        })
         .map(|shader| shader.hash.as_str())
 }
 

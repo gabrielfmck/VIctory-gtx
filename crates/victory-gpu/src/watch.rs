@@ -2450,6 +2450,7 @@ pub fn title_memory_remapped(at: usize, len: usize) {
 /// before the unmapping would leave the address guarded, clean and known by
 /// its bits ([`PUBLISHED`]) with no view behind it.
 pub fn title_memory_unmapping(at: usize, len: usize) {
+    crate::resource::placed_freed(at as u64, len as u64);
     crate::texback::remapped(at, len);
     let mut g = title_memory_changed(at, len);
     if CHANGING.get().0 && len != 0 {
@@ -2475,6 +2476,13 @@ pub fn title_memory_unmapping(at: usize, len: usize) {
 /// of the next memory at the address.
 pub fn title_memory_freed(at: usize, len: usize) {
     crate::shadow::write_combined_freed(at, len);
+    {
+        let span = if len != 0 { len } else { allocation_end(at, at).saturating_sub(at) };
+        crate::resource::placed_freed(at as u64, span as u64);
+        if crate::shadow::freed_drops() {
+            crate::shadow::freed_let_go(at as u64, span as u64);
+        }
+    }
     let mut g = guards();
     let first = at / BLOCK;
     let noted = [g.protected.range(first..).next(), g.absent.range(first..).next(), g.foreign.range(first..).next().copied()];
@@ -2653,10 +2661,38 @@ pub(crate) fn install() {
 }
 
 /// Whether `at` is committed read-write memory now.
+/// The protection of the one page `at` lies in, where the system has that
+/// page in memory (`None`: it has not, or would not say). One page asked with
+/// `K32QueryWorkingSetEx` instead of `VirtualQuery`, which walks the region
+/// (KyleS98/VIctory-Neo 0fb1e38 via Lanza17/VIctory-GTX1060-ES, GPL-3.0: ~6x
+/// less time in write faults; `VICTORY_PAGE_ASK=0` goes back).
+fn page_protection(at: usize) -> Option<u32> {
+    use windows_sys::Win32::System::ProcessStatus::{K32QueryWorkingSetEx, PSAPI_WORKING_SET_EX_INFORMATION};
+    use windows_sys::Win32::System::Threading::GetCurrentProcess;
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    if !*ON.get_or_init(|| std::env::var_os("VICTORY_PAGE_ASK").is_none_or(|v| v != "0")) {
+        return None;
+    }
+    // SAFETY: plain data, the address asked about in it.
+    let mut info: PSAPI_WORKING_SET_EX_INFORMATION = unsafe { std::mem::zeroed() };
+    info.VirtualAddress = at as *mut _;
+    // SAFETY: our own process; an array of one record of that size.
+    let ok = unsafe {
+        K32QueryWorkingSetEx(GetCurrentProcess(), std::ptr::from_mut(&mut info).cast(), size_of_val(&info) as u32)
+    } != 0;
+    // SAFETY: every form of the answer is these bits.
+    let flags = unsafe { info.VirtualAttributes.Flags };
+    // Bit 0: the page is in memory; bits 4 to 14: its protection then.
+    (ok && flags & 1 != 0).then(|| ((flags >> 4) & 0x7ff) as u32)
+}
+
 fn writable(at: usize) -> bool {
     use windows_sys::Win32::System::Memory::{
         MEM_COMMIT, MEMORY_BASIC_INFORMATION, PAGE_READWRITE, VirtualQuery,
     };
+    if let Some(protection) = page_protection(at) {
+        return protection == PAGE_READWRITE;
+    }
     // SAFETY: plain data filled in by the query.
     let mut info: MEMORY_BASIC_INFORMATION = unsafe { std::mem::zeroed() };
     // SAFETY: a valid out pointer of the right size.

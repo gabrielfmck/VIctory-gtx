@@ -504,6 +504,10 @@ pub(crate) struct State {
     /// The records clamped in a batch, if later executions may still read
     /// them ([`batches`]).
     batch: Option<Batch>,
+    /// Since the last wait for every shader write this list recorded
+    /// (`VICTORY_SKIP_IDLE_SYNCS`, VIctory-RTX3060 7422374 via Lanza17):
+    /// bit 1 = nothing recorded; bit 2 = nothing whose shaders store to buffers.
+    clean: u8,
     /// The user data bound last, of the last stage that has some (for the
     /// report of a removed device, `crate::host::indirects`).
     #[cfg(feature = "diagnostics")]
@@ -3244,8 +3248,10 @@ impl State {
                 unsafe { list.list.SetComputeRoot32BitConstant(param, threads[0], word) };
             }
         }
+        let timed = crate::host::passtime::begin(&list.list);
         // SAFETY: an open list with everything set.
         unsafe { list.list.Dispatch(x, y, z) };
+        crate::host::passtime::end(&list.list, timed, &p.name);
         self.buffers_written();
         DISPATCHED.fetch_add(1, Ordering::Relaxed);
         if let Some(role) = p.stages.first().and_then(|s| s.shader.ambient)
@@ -3777,6 +3783,7 @@ impl State {
         #[cfg(feature = "diagnostics")]
         self.trace("mesh", x, 0);
         let fallback = crate::pipeline::host_pipeline(self.pipeline as This).filter(|p| p.fallback.is_some());
+        let timed = crate::host::passtime::begin(&list.list);
         let ran = mesh_test() != 1
             && mesh_kept(self.pipeline)
             && self.prepare_for(list, false, true)
@@ -3784,6 +3791,11 @@ impl State {
                 Some(p) => self.mesh_fallback(list, p, x),
                 None => self.dispatch_mesh_host(list, x),
             };
+        if timed.is_some() {
+            let name = crate::pipeline::host_pipeline(self.pipeline as This)
+                .map_or_else(|| "mesh".to_owned(), |p| format!("mesh {}", p.name));
+            crate::host::passtime::end(&list.list, timed, &name);
+        }
         if !ran {
             DROPPED.fetch_add(1, Ordering::Relaxed);
             #[cfg(feature = "diagnostics")]
@@ -4421,11 +4433,16 @@ impl State {
             };
             #[cfg(feature = "diagnostics")]
             list.note_op(|| self.op_text(format!("draw {count}x{instances}"), false));
+            let timed = crate::host::passtime::begin(&list.list);
             // SAFETY: an open list with everything set.
             unsafe {
                 list.list
                     .DrawInstanced(count, instances, from, first_instance)
             };
+            if timed.is_some() {
+                let name = crate::pipeline::host_pipeline(self.pipeline as This).map_or_else(String::new, |p| p.name.clone());
+                crate::host::passtime::end(&list.list, timed, &name);
+            }
             self.drew(crate::pipeline::host_pipeline(self.pipeline as This));
             DRAWN.fetch_add(1, Ordering::Relaxed);
         }
@@ -4526,11 +4543,16 @@ impl State {
         if ran {
             #[cfg(feature = "diagnostics")]
             list.note_op(|| self.op_text(format!("indexed {indices}x{instances}"), false));
+            let timed = crate::host::passtime::begin(&list.list);
             // SAFETY: an open list with everything set.
             unsafe {
                 list.list
                     .DrawIndexedInstanced(indices, instances, first, base, first_instance)
             };
+            if timed.is_some() {
+                let name = crate::pipeline::host_pipeline(self.pipeline as This).map_or_else(String::new, |p| p.name.clone());
+                crate::host::passtime::end(&list.list, timed, &name);
+            }
             self.drew(crate::pipeline::host_pipeline(self.pipeline as This));
             DRAWN.fetch_add(1, Ordering::Relaxed);
         }
@@ -4546,6 +4568,7 @@ impl State {
     /// Shaders that can write buffers were recorded: arguments may be others
     /// from here on.
     fn buffers_written(&mut self) {
+        self.clean = 0;
         match &mut self.batch {
             Some(batch) if batches() == 2 => batch.wrote = true,
             batch => *batch = None,
@@ -4555,8 +4578,10 @@ impl State {
     /// A draw with the pipeline `p` was recorded (as [`State::buffers_written`]
     /// if its shaders can store to buffers).
     fn drew(&mut self, p: Option<&HostPipeline>) {
+        self.clean &= !1;
         if p.is_none_or(|p| p.stages.iter().any(|stage| stage.translated().stores)) {
             self.batch = None;
+            self.clean = 0;
         }
     }
 
@@ -4564,6 +4589,30 @@ impl State {
     pub(crate) fn copied(&mut self) {
         self.window = None;
         self.batch = None;
+        self.clean &= !1;
+    }
+
+    /// Whether a full shader-write barrier can be left out because this
+    /// list's last one already ordered everything since
+    /// (`VICTORY_SKIP_IDLE_SYNCS`: 1 = nothing recorded since, 2 = nothing
+    /// that stores to buffers since; off by default).
+    pub(crate) fn idle_sync(&self) -> bool {
+        static MODE: std::sync::OnceLock<u8> = std::sync::OnceLock::new();
+        let mode = *MODE.get_or_init(|| match std::env::var("VICTORY_SKIP_IDLE_SYNCS").as_deref() {
+            Ok("1") => 1,
+            Ok("2") => 2,
+            _ => 0,
+        });
+        match mode {
+            1 => self.clean & 1 != 0,
+            2 => self.clean & 2 != 0,
+            _ => false,
+        }
+    }
+
+    /// This list recorded a wait for every earlier shader write.
+    pub(crate) fn waited_for_writes(&mut self) {
+        self.clean = 3;
     }
 
     /// The title waits for earlier work (a barrier or a pipeline sync).
@@ -4847,6 +4896,7 @@ impl State {
         if kind == MESH {
             self.mesh_scissor(list, true);
         }
+        let timed = crate::host::passtime::begin(&list.list);
         // SAFETY: an open list with everything set; the scratch buffer and
         // host copies are kept alive by the list, and the signature is cached.
         unsafe {
@@ -4859,6 +4909,9 @@ impl State {
                 counter.as_ref().map_or(0, |(s, at)| s.offset(*at)),
             )
         };
+        if timed.is_some() {
+            crate::host::passtime::end(&list.list, timed, &format!("indirect{kind} {}", p.name));
+        }
         if kind == MESH {
             self.mesh_scissor(list, false);
         }

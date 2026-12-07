@@ -1,0 +1,17 @@
+# Shorter draw distance, between shorter-distance.txt (x0.6) and the very short test (x0.3, which brought
+# coarse models next to the camera and late loading on a hard disk). Reflections stay at x0.4: lower made
+# interiors dark.
+lod_mult_hd *= 0.45
+lod_mult_orphanhd *= 0.45
+lod_mult_lod *= 0.6
+lod_mult_vehicle *= 0.5
+lod_mult_grass *= 0.3
+lod_mult *= 0.6
+lod_mult_environment_hd *= 0.45
+lod_mult_environment_orphanhd *= 0.45
+lod_mult_environment_lod *= 0.6
+lod_mult_terrain_hd *= 0.6
+lod_mult_terrain_lod *= 0.8
+dir_shadow_distance_multiplier *= 0.45
+reflection_lod_range_end *= 0.4
+reflection_slod_range_end *= 0.5

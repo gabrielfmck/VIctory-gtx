@@ -1,0 +1,9 @@
+# Lighter shadows: fewer sun shadow cascades (each one draws the scene again), lower shadow quality,
+# fewer local light shadow cascades. Format: <tag> := <value> sets the time-of-day values.
+# Not used, they broke the picture (2026-11-28): simpler models in shadows (directional_shadow_highest_*_lod,
+# light_shadow_highest_drawable_lod) made characters shadow themselves (black faces, glowing hands), and
+# hair_quality 0 left dark strands over clothes.
+dir_shadow_num_cascades := 2
+dir_shadow_quality := 2
+light_shadow_num_local_cascades := 1
+light_shadow_fade_distance_mult *= 0.5

@@ -9,6 +9,7 @@ static PRESSURED: AtomicBool = AtomicBool::new(false);
 static SHARED_PRESSURED: AtomicBool = AtomicBool::new(false);
 static SHARED_CRITICAL: AtomicBool = AtomicBool::new(false);
 static HEADROOM: AtomicU64 = AtomicU64::new(u64::MAX);
+static COMMIT_TIGHT: AtomicBool = AtomicBool::new(false);
 
 fn memory_status() -> Option<MEMORYSTATUSEX> {
     // SAFETY: the API initializes the fields of a correctly sized structure.
@@ -134,6 +135,18 @@ pub(crate) fn refresh() {
     let Some(status) = memory_status() else { return };
     let (physical, commit) = (status.ullAvailPhys, status.ullAvailPageFile);
     HEADROOM.store(physical.min(commit), Ordering::Relaxed);
+    let tight_was = commit_tight();
+    let tight = next_commit_tight(tight_was, status.ullTotalPageFile, commit);
+    if tight != tight_was {
+        COMMIT_TIGHT.store(tight, Ordering::Relaxed);
+        tracing::info!(
+            commit_used_mib = status.ullTotalPageFile.saturating_sub(commit) >> 20,
+            commit_limit_mib = status.ullTotalPageFile >> 20,
+            "system commit {}: idle host caches {}",
+            if tight { "above 85 % of its limit" } else { "back below 80 % of its limit" },
+            if tight { "kept short" } else { "kept as before" }
+        );
+    }
     let was = PRESSURED.load(Ordering::Relaxed);
     let pressure = next_pressure(was, physical, commit);
     if pressure != was {
@@ -154,6 +167,24 @@ pub(crate) fn refresh() {
             tracing::info!(physical_free_mib = physical >> 20, available_commit_mib = commit >> 20, "host memory pressure cleared");
         }
     }
+}
+
+/// Whether Windows' commit is near its limit, with a band so that it does not
+/// flip every second: on above 85 %, off again below 80 % (ScarlettPort
+/// 745d6f3 via Lanza17/VIctory-GTX1060-ES, GPL-3.0).
+fn next_commit_tight(was: bool, total: u64, available: u64) -> bool {
+    if total == 0 {
+        return false;
+    }
+    let used = u128::from(total.saturating_sub(available)) * 100;
+    let total = u128::from(total);
+    if was { used >= total * 80 } else { used > total * 85 }
+}
+
+/// Windows' commit is near its limit: caches of the PC's memory kept for
+/// later use (spare scratch, idle copies, idle host lists) are kept short.
+pub(crate) fn commit_tight() -> bool {
+    COMMIT_TIGHT.load(Ordering::Relaxed)
 }
 
 pub(crate) fn headroom() -> Option<u64> {

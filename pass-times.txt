@@ -1,0 +1,843 @@
+pass times, round 4: 3299 operations over 142 frames, 1.0 ms of operations a frame (overlapping work counts twice)
+  ms/frame   share  count/frame  pipeline
+      0.19   18.1%         2.0  [vertex dfafaf385b2f94e8, pixel 06295fb1d1aefb78]
+      0.13   12.7%         0.7  [compute 95988cc1e16f1d89]
+      0.07    6.3%         0.0  [compute fdd56d97a806bcca]
+      0.05    4.4%         0.2  mesh [pixel c0a7fe77b1862e10]
+      0.04    3.9%         1.0  [compute 9e574a1f1ca33f54]
+      0.04    3.8%         0.0  [vertex 089d6271be6650ef, pixel d126bcae5d5d8d26]
+      0.04    3.7%         0.1  [compute 6c4160eab4a573bb]
+      0.03    2.7%         0.6  [compute 3a79195f06d3ed85]
+      0.03    2.6%         0.2  [compute 4e296b1885c37b29]
+      0.03    2.5%         1.0  [compute 7de0f9db96ddd295]
+      0.03    2.5%         0.5  [compute 12eae112b559091c]
+      0.02    2.3%         0.3  [compute 24f989b98dcb03f0]
+      0.02    2.3%         0.6  [compute 4c0ac499ad613809]
+      0.02    2.0%         0.1  [compute 36e010b53acffd77]
+      0.02    1.6%         0.6  [compute e4576c6eca0f8ce3]
+      0.02    1.5%         0.3  [compute 512416d975ace48b]
+      0.02    1.5%         0.0  [compute 91b10a73e48b2192]
+      0.02    1.5%         0.0  [compute 00167d58cc5a78d7]
+      0.02    1.5%         0.3  [compute f8425d3c03df62a0]
+      0.01    1.4%         0.1  [compute 947b28df8f05e62f]
+      0.01    1.4%         0.6  [compute 0709e8356abd9082]
+      0.01    1.2%         0.0  [compute 9209777e8face9dd]
+      0.01    1.0%         0.0  [compute 1c4b3c0547e3e6fa]
+      0.01    1.0%         2.6  [compute 6a04b371a8e26853]
+      0.01    1.0%         1.6  [vertex d166c341988178de, pixel e370f602fa0db9b2]
+      0.01    0.8%         0.2  [compute 2bba29bbd7c019bc]
+      0.01    0.7%         0.1  [compute ddff4833d895caf0]
+      0.01    0.6%         0.1  [compute 811d22a5c9d794db]
+      0.01    0.6%         0.9  [compute a06ef09446bd6e70]
+      0.01    0.6%         1.0  [vertex 67e814f3c3be6dac, pixel 46447d58f4954cd1]
+      0.01    0.6%         0.0  indirect2 [compute 0452fc2d2e2fc4c3]
+      0.01    0.6%         0.1  [compute a25ed0e3d4d521ba]
+      0.01    0.6%         0.7  [compute 5e5d98e4ff3a7cf9]
+      0.01    0.5%         0.7  [compute 7a38ed7f5205f384]
+      0.01    0.5%         0.6  [compute a133bf0a24aff410]
+      0.00    0.4%         0.6  [compute 2666062bd7f4c95d]
+      0.00    0.4%         0.0  [compute 17af15c4015cb4b6]
+      0.00    0.4%         0.0  indirect2 [compute 4fb416369fc50b6e]
+      0.00    0.3%         0.0  [compute ebe4e53f031f5249]
+      0.00    0.3%         0.5  [vertex d5b1bcfe40fd84b2, pixel fb0b42420f99e5e7]
+
+pass times, round 5: 32768 operations over 7 frames, 197.7 ms of operations a frame (overlapping work counts twice)
+  ms/frame   share  count/frame  pipeline
+     15.30    7.7%       271.6  [compute 512416d975ace48b]
+      7.38    3.7%         2.3  [compute fdd56d97a806bcca]
+      5.43    2.7%         1.0  [vertex 7affbd5bbaa830f3, pixel 6318f669e4f17d65]
+      4.94    2.5%        40.0  [compute 4a05640ec16718ad]
+      4.54    2.3%        46.4  [compute 24f989b98dcb03f0]
+      4.43    2.2%        70.9  [compute 3a79195f06d3ed85]
+      4.07    2.1%        23.3  [compute ebe4e53f031f5249]
+      3.69    1.9%         1.0  [compute 72f552f4553fb5f9]
+      3.63    1.8%        29.7  [compute 0e45e59e93b736e4]
+      3.50    1.8%         2.3  [compute 91b10a73e48b2192]
+      3.28    1.7%        31.7  [compute 36e010b53acffd77]
+      3.18    1.6%         1.1  [compute 9209777e8face9dd]
+      3.10    1.6%        14.0  [compute 9146291b38ea9ce1]
+      3.00    1.5%        30.0  [compute 5b6eed17c131f881]
+      3.00    1.5%        17.1  indirect2 [compute 87bf9e3f2bf2f052]
+      2.93    1.5%        29.0  [compute d3e44e754b3eb6aa]
+      2.89    1.5%         1.0  [compute 4e7bba07ffbe5625]
+      2.88    1.5%       169.1  [compute 7de0f9db96ddd295]
+      2.75    1.4%         1.0  [compute 2f03a2df10503cef]
+      2.66    1.3%         1.0  indirect2 [compute 919bafe017d59512]
+      2.59    1.3%         1.0  indirect0 [vertex 167501e87c356551, pixel 144249440a4b420e]
+      2.55    1.3%       144.0  [vertex 643101624bd14159, pixel f758c2f8e6b9b517]
+      2.50    1.3%        60.6  [compute 12eae112b559091c]
+      2.42    1.2%         6.4  [compute a1f6cdf8874960a9]
+      2.36    1.2%         1.1  [compute 1c4b3c0547e3e6fa]
+      2.27    1.1%         1.0  [compute 13dfdd3b1136e407]
+      2.20    1.1%        67.7  mesh []
+      2.05    1.0%         5.0  [compute 919d6cf07d39b9f8]
+      2.02    1.0%         1.0  indirect2 [compute 36f04a4ed0ad1d9b]
+      2.00    1.0%        32.0  [compute b22a16a178976e1b]
+      1.99    1.0%        34.3  [compute f8425d3c03df62a0]
+      1.92    1.0%        12.0  indirect2 [compute 9f017d9011377efa]
+      1.86    0.9%        26.0  [compute b3e7781d53ff8326]
+      1.85    0.9%        27.0  [compute 098fc28e44347a00]
+      1.82    0.9%        40.0  [compute 1ea7e2dbf731c8dc]
+      1.82    0.9%         2.0  [compute 0fc1b11eb36efdb2]
+      1.81    0.9%        75.4  [compute e4576c6eca0f8ce3]
+      1.68    0.8%        39.1  [compute da1656ad2910e4c7]
+      1.63    0.8%         1.0  [compute 627936a28dc0045d]
+      1.62    0.8%        38.6  [compute b2b782b5d732607d]
+
+pass times, round 6: 32768 operations over 7 frames, 243.2 ms of operations a frame (overlapping work counts twice)
+  ms/frame   share  count/frame  pipeline
+     20.06    8.2%       233.6  [compute 512416d975ace48b]
+      9.92    4.1%         2.1  [compute fdd56d97a806bcca]
+      6.82    2.8%        46.9  [compute 4a05640ec16718ad]
+      6.20    2.5%        41.4  [compute 24f989b98dcb03f0]
+      5.76    2.4%        70.9  [compute 3a79195f06d3ed85]
+      5.44    2.2%         1.0  [vertex 7affbd5bbaa830f3, pixel 6318f669e4f17d65]
+      4.77    2.0%        36.6  [compute 5b6eed17c131f881]
+      4.50    1.8%         1.0  [compute 72f552f4553fb5f9]
+      4.08    1.7%         2.1  [compute 91b10a73e48b2192]
+      3.99    1.6%        35.0  [compute f8425d3c03df62a0]
+      3.87    1.6%        15.0  indirect2 [compute 87bf9e3f2bf2f052]
+      3.81    1.6%         1.0  [compute 1c4b3c0547e3e6fa]
+      3.78    1.6%        20.0  [compute ebe4e53f031f5249]
+      3.42    1.4%         1.0  indirect2 [compute 1f1fbd86759b3da2]
+      3.38    1.4%        60.6  [compute 12eae112b559091c]
+      3.33    1.4%        12.7  indirect2 [compute 9f017d9011377efa]
+      3.04    1.3%        35.4  [compute d3e44e754b3eb6aa]
+      2.98    1.2%        12.0  [compute a1f6cdf8874960a9]
+      2.96    1.2%        14.4  [compute 9146291b38ea9ce1]
+      2.86    1.2%         1.0  [compute 9209777e8face9dd]
+      2.80    1.1%        36.6  [compute 0e45e59e93b736e4]
+      2.77    1.1%         1.0  indirect2 [compute 919bafe017d59512]
+      2.76    1.1%        32.0  [compute 098fc28e44347a00]
+      2.72    1.1%        77.0  [compute e4576c6eca0f8ce3]
+      2.58    1.1%         1.0  indirect0 [vertex 167501e87c356551, pixel 144249440a4b420e]
+      2.57    1.1%         1.0  [compute 627936a28dc0045d]
+      2.55    1.0%        77.0  [compute 0709e8356abd9082]
+      2.53    1.0%       142.0  [vertex 643101624bd14159, pixel f758c2f8e6b9b517]
+      2.52    1.0%        32.0  [compute b3e7781d53ff8326]
+      2.32    1.0%        74.0  mesh []
+      2.26    0.9%        26.9  [compute 36e010b53acffd77]
+      2.26    0.9%        14.0  mesh [pixel 8c5512c9589ff899]
+      2.21    0.9%         1.0  indirect2 [compute 36f04a4ed0ad1d9b]
+      2.08    0.9%        45.7  [compute da1656ad2910e4c7]
+      2.04    0.8%       131.0  [compute 7de0f9db96ddd295]
+      2.04    0.8%         1.0  [compute 13dfdd3b1136e407]
+      2.03    0.8%         5.0  [compute 919d6cf07d39b9f8]
+      1.96    0.8%         2.0  [compute 0fc1b11eb36efdb2]
+      1.94    0.8%        18.0  indirect2 [compute 2561af9577c47289]
+      1.90    0.8%         1.0  indirect2 [compute bba90b2f0ff2eada]
+
+pass times, round 7: 32768 operations over 6 frames, 196.5 ms of operations a frame (overlapping work counts twice)
+  ms/frame   share  count/frame  pipeline
+     12.69    6.5%         2.3  [compute fdd56d97a806bcca]
+     11.52    5.9%       250.2  mesh [pixel 7d85c9cab3c80721]
+     10.45    5.3%       197.0  [compute 512416d975ace48b]
+      5.44    2.8%         1.0  indirect2 [compute 919bafe017d59512]
+      5.27    2.7%         1.2  [compute 72f552f4553fb5f9]
+      5.22    2.7%       273.7  [vertex e38865315b050ed9, pixel 62306a1922b106e8]
+      5.08    2.6%         1.0  [vertex 7affbd5bbaa830f3, pixel 6318f669e4f17d65]
+      4.49    2.3%        51.5  indirect2 [compute 87bf9e3f2bf2f052]
+      4.29    2.2%        52.5  mesh [pixel 0612ced735800ea2]
+      4.14    2.1%        44.5  [compute 4a05640ec16718ad]
+      3.84    2.0%         2.3  [compute 91b10a73e48b2192]
+      3.65    1.9%        76.7  [compute 53af89c0e1dccd2a]
+      3.17    1.6%        26.8  [compute 0e45e59e93b736e4]
+      2.95    1.5%        36.2  [compute 5b6eed17c131f881]
+      2.95    1.5%         1.0  indirect2 [compute 7a071f906f98311b]
+      2.81    1.4%         1.2  [compute 4e7bba07ffbe5625]
+      2.58    1.3%        29.8  [compute 24f989b98dcb03f0]
+      2.43    1.2%         1.0  [compute 627936a28dc0045d]
+      2.34    1.2%         5.0  [compute 919d6cf07d39b9f8]
+      2.30    1.2%         1.0  [compute 13dfdd3b1136e407]
+      2.11    1.1%         1.2  [compute 2f03a2df10503cef]
+      2.00    1.0%         2.0  [compute 0fc1b11eb36efdb2]
+      1.99    1.0%        92.3  mesh []
+      1.92    1.0%         1.0  [compute 0a5ecfee6b79e13b]
+      1.85    0.9%         1.0  indirect2 [compute bba90b2f0ff2eada]
+      1.79    0.9%        75.2  [compute e4576c6eca0f8ce3]
+      1.79    0.9%        80.7  mesh [pixel d42a2d8a9d2c954a]
+      1.75    0.9%       170.5  [compute 7de0f9db96ddd295]
+      1.73    0.9%        14.3  [compute ebe4e53f031f5249]
+      1.69    0.9%        34.2  [compute f8425d3c03df62a0]
+      1.68    0.9%        62.5  [compute c0105b973dae7e43]
+      1.67    0.8%        75.2  [compute 0709e8356abd9082]
+      1.65    0.8%         1.0  indirect2 [compute 36f04a4ed0ad1d9b]
+      1.63    0.8%        25.5  mesh [pixel 62623d394268100e]
+      1.58    0.8%        31.2  [compute b3e7781d53ff8326]
+      1.55    0.8%        26.0  [compute 098fc28e44347a00]
+      1.51    0.8%         1.2  [compute 9209777e8face9dd]
+      1.48    0.8%        26.8  [compute 3a79195f06d3ed85]
+      1.45    0.7%       392.3  [compute 6a04b371a8e26853]
+      1.44    0.7%        24.0  [compute d3e44e754b3eb6aa]
+
+pass times, round 8: 32768 operations over 6 frames, 200.0 ms of operations a frame (overlapping work counts twice)
+  ms/frame   share  count/frame  pipeline
+     13.32    6.7%         2.3  [compute fdd56d97a806bcca]
+     10.06    5.0%       220.0  mesh [pixel 7d85c9cab3c80721]
+      9.75    4.9%       196.2  [compute 512416d975ace48b]
+      5.46    2.7%         1.0  indirect2 [compute 919bafe017d59512]
+      5.20    2.6%         1.0  [vertex 7affbd5bbaa830f3, pixel 6318f669e4f17d65]
+      4.53    2.3%         1.0  [compute 72f552f4553fb5f9]
+      4.21    2.1%         2.3  [compute 91b10a73e48b2192]
+      3.98    2.0%        60.0  mesh [pixel 62623d394268100e]
+      3.82    1.9%        46.0  mesh [pixel 0612ced735800ea2]
+      3.81    1.9%        46.7  [compute 4a05640ec16718ad]
+      3.73    1.9%       195.7  [vertex e38865315b050ed9, pixel 62306a1922b106e8]
+      3.31    1.7%         1.2  [compute ce684a9201818f3f]
+      3.26    1.6%        41.0  indirect2 [compute 87bf9e3f2bf2f052]
+      2.85    1.4%         1.0  indirect2 [compute 7a071f906f98311b]
+      2.83    1.4%        35.0  [compute 5b6eed17c131f881]
+      2.81    1.4%         1.0  [compute 4e7bba07ffbe5625]
+      2.73    1.4%         1.0  [compute 13dfdd3b1136e407]
+      2.55    1.3%        61.0  [compute 53af89c0e1dccd2a]
+      2.49    1.2%        30.0  [compute 24f989b98dcb03f0]
+      2.47    1.2%         1.0  [compute 627936a28dc0045d]
+      2.36    1.2%         3.8  [compute 919d6cf07d39b9f8]
+      2.11    1.1%         2.0  [compute 0fc1b11eb36efdb2]
+      2.04    1.0%         1.0  [compute 2f03a2df10503cef]
+      2.01    1.0%        40.8  [compute f8425d3c03df62a0]
+      1.95    1.0%        89.8  [compute 0709e8356abd9082]
+      1.95    1.0%        26.8  [compute 098fc28e44347a00]
+      1.88    0.9%       187.8  [compute 7de0f9db96ddd295]
+      1.87    0.9%        96.5  mesh []
+      1.83    0.9%        77.0  [compute e4576c6eca0f8ce3]
+      1.82    0.9%         1.0  indirect2 [compute bba90b2f0ff2eada]
+      1.81    0.9%        24.5  [compute 0e45e59e93b736e4]
+      1.74    0.9%        14.5  [compute ebe4e53f031f5249]
+      1.70    0.8%         7.0  mesh [pixel e71c38414d58c311]
+      1.65    0.8%         1.0  [compute a1f6cdf8874960a9]
+      1.64    0.8%        21.0  indirect2 [compute 9f017d9011377efa]
+      1.62    0.8%         1.2  [compute 19e215b47ff9112a]
+      1.59    0.8%       433.3  [compute 6a04b371a8e26853]
+      1.58    0.8%         1.0  indirect2 [compute 36f04a4ed0ad1d9b]
+      1.54    0.8%        28.0  [compute b3e7781d53ff8326]
+      1.53    0.8%        69.0  mesh [pixel d42a2d8a9d2c954a]
+
+pass times, round 9: 32768 operations over 6 frames, 192.8 ms of operations a frame (overlapping work counts twice)
+  ms/frame   share  count/frame  pipeline
+     11.05    5.7%         2.0  [compute fdd56d97a806bcca]
+     10.31    5.3%       220.0  mesh [pixel 7d85c9cab3c80721]
+      9.94    5.2%       200.0  [compute 512416d975ace48b]
+      5.79    3.0%         1.0  indirect2 [compute 919bafe017d59512]
+      5.19    2.7%         1.0  [vertex 7affbd5bbaa830f3, pixel 6318f669e4f17d65]
+      5.13    2.7%        70.0  mesh [pixel 62623d394268100e]
+      4.02    2.1%       210.0  [vertex e38865315b050ed9, pixel 62306a1922b106e8]
+      3.99    2.1%        46.0  mesh [pixel 0612ced735800ea2]
+      3.87    2.0%        46.0  [compute 4a05640ec16718ad]
+      3.81    2.0%         1.0  [compute 72f552f4553fb5f9]
+      3.73    1.9%        41.0  indirect2 [compute 87bf9e3f2bf2f052]
+      3.56    1.8%         2.0  [compute 91b10a73e48b2192]
+      2.88    1.5%        32.0  [compute 24f989b98dcb03f0]
+      2.83    1.5%         1.0  indirect2 [compute 7a071f906f98311b]
+      2.78    1.4%         1.0  [compute ce684a9201818f3f]
+      2.76    1.4%        35.0  [compute 5b6eed17c131f881]
+      2.52    1.3%         1.0  [compute 627936a28dc0045d]
+      2.40    1.2%        21.0  [compute 0e45e59e93b736e4]
+      2.38    1.2%         4.0  [compute 919d6cf07d39b9f8]
+      2.24    1.2%        10.0  mesh [pixel e71c38414d58c311]
+      2.16    1.1%        61.0  [compute 53af89c0e1dccd2a]
+      2.13    1.1%        40.0  [compute f8425d3c03df62a0]
+      2.09    1.1%        88.0  [compute e4576c6eca0f8ce3]
+      2.02    1.0%         2.0  [compute 0fc1b11eb36efdb2]
+      2.00    1.0%       102.7  mesh []
+      1.94    1.0%         1.2  [compute a1f6cdf8874960a9]
+      1.92    1.0%        88.0  [compute 0709e8356abd9082]
+      1.88    1.0%        16.0  [compute ebe4e53f031f5249]
+      1.87    1.0%         1.0  [compute 4e7bba07ffbe5625]
+      1.87    1.0%        29.0  [compute 3a79195f06d3ed85]
+      1.79    0.9%         1.0  indirect2 [compute bba90b2f0ff2eada]
+      1.72    0.9%       174.0  [compute 7de0f9db96ddd295]
+      1.60    0.8%         1.0  indirect2 [compute 36f04a4ed0ad1d9b]
+      1.58    0.8%       422.0  [compute 6a04b371a8e26853]
+      1.53    0.8%        69.0  mesh [pixel d42a2d8a9d2c954a]
+      1.53    0.8%        27.0  [compute 098fc28e44347a00]
+      1.50    0.8%         1.0  [compute 13dfdd3b1136e407]
+      1.44    0.7%         1.0  [compute 2f03a2df10503cef]
+      1.40    0.7%        28.0  [compute b3e7781d53ff8326]
+      1.34    0.7%        23.0  [compute 36e010b53acffd77]
+
+pass times, round 10: 32768 operations over 6 frames, 201.4 ms of operations a frame (overlapping work counts twice)
+  ms/frame   share  count/frame  pipeline
+     12.92    6.4%       227.0  [compute 512416d975ace48b]
+     12.22    6.1%         2.0  [compute fdd56d97a806bcca]
+     10.06    5.0%       220.0  mesh [pixel 7d85c9cab3c80721]
+      5.81    2.9%         1.0  indirect2 [compute 919bafe017d59512]
+      5.52    2.7%        40.0  [compute 4a05640ec16718ad]
+      5.23    2.6%         1.0  [vertex 7affbd5bbaa830f3, pixel 6318f669e4f17d65]
+      4.77    2.4%        60.0  mesh [pixel 62623d394268100e]
+      3.95    2.0%       202.7  [vertex e38865315b050ed9, pixel 62306a1922b106e8]
+      3.78    1.9%        46.0  mesh [pixel 0612ced735800ea2]
+      3.53    1.8%        41.0  indirect2 [compute 87bf9e3f2bf2f052]
+      3.34    1.7%        36.5  [compute 24f989b98dcb03f0]
+      3.15    1.6%        66.8  [compute 53af89c0e1dccd2a]
+      3.05    1.5%         1.0  [compute 72f552f4553fb5f9]
+      3.01    1.5%         1.0  indirect2 [compute 7a071f906f98311b]
+      2.86    1.4%         1.0  [compute ce684a9201818f3f]
+      2.77    1.4%         2.0  [compute 91b10a73e48b2192]
+      2.71    1.3%         1.0  [compute 13dfdd3b1136e407]
+      2.66    1.3%        27.0  [compute 0e45e59e93b736e4]
+      2.54    1.3%        88.0  [compute e4576c6eca0f8ce3]
+      2.46    1.2%         1.0  [compute 627936a28dc0045d]
+      2.42    1.2%         4.0  [compute 919d6cf07d39b9f8]
+      2.42    1.2%        30.0  [compute 5b6eed17c131f881]
+      2.41    1.2%        18.0  [compute ebe4e53f031f5249]
+      2.33    1.2%        42.7  [compute f8425d3c03df62a0]
+      2.32    1.2%        88.0  [compute 0709e8356abd9082]
+      2.12    1.1%         2.0  [compute 0fc1b11eb36efdb2]
+      2.00    1.0%       200.3  [compute 7de0f9db96ddd295]
+      1.84    0.9%         1.0  indirect2 [compute bba90b2f0ff2eada]
+      1.78    0.9%        26.0  [compute b3e7781d53ff8326]
+      1.74    0.9%        83.5  mesh []
+      1.71    0.8%         7.0  mesh [pixel e71c38414d58c311]
+      1.68    0.8%         1.0  [compute 9209777e8face9dd]
+      1.66    0.8%       452.0  [compute 6a04b371a8e26853]
+      1.66    0.8%         1.0  [compute a1f6cdf8874960a9]
+      1.64    0.8%         1.0  indirect2 [compute 36f04a4ed0ad1d9b]
+      1.53    0.8%        69.0  mesh [pixel d42a2d8a9d2c954a]
+      1.45    0.7%        25.0  [compute 36e010b53acffd77]
+      1.42    0.7%        54.8  [compute c0105b973dae7e43]
+      1.41    0.7%         1.0  [compute 7933a53d52c6862f]
+      1.39    0.7%        20.7  [compute 3a79195f06d3ed85]
+
+pass times, round 11: 32768 operations over 6 frames, 194.9 ms of operations a frame (overlapping work counts twice)
+  ms/frame   share  count/frame  pipeline
+     11.74    6.0%       227.0  [compute 512416d975ace48b]
+     11.40    5.8%         2.0  [compute fdd56d97a806bcca]
+     10.20    5.2%       226.0  mesh [pixel 7d85c9cab3c80721]
+      6.04    3.1%         1.0  indirect2 [compute 919bafe017d59512]
+      5.16    2.6%         1.0  [vertex 7affbd5bbaa830f3, pixel 6318f669e4f17d65]
+      4.23    2.2%       221.5  [vertex e38865315b050ed9, pixel 62306a1922b106e8]
+      4.17    2.1%        48.2  indirect2 [compute 87bf9e3f2bf2f052]
+      4.02    2.1%        60.0  mesh [pixel 62623d394268100e]
+      3.98    2.0%        82.0  [compute 53af89c0e1dccd2a]
+      3.82    2.0%        46.0  mesh [pixel 0612ced735800ea2]
+      3.73    1.9%        40.0  [compute 4a05640ec16718ad]
+      3.45    1.8%         1.0  [compute 72f552f4553fb5f9]
+      3.07    1.6%        30.0  [compute 5b6eed17c131f881]
+      3.05    1.6%        38.0  [compute 24f989b98dcb03f0]
+      2.88    1.5%         1.0  indirect2 [compute 7a071f906f98311b]
+      2.82    1.4%         1.0  [compute ce684a9201818f3f]
+      2.79    1.4%         1.0  [compute 13dfdd3b1136e407]
+      2.51    1.3%        22.0  [compute ebe4e53f031f5249]
+      2.46    1.3%         2.0  [compute 91b10a73e48b2192]
+      2.45    1.3%         1.0  [compute 627936a28dc0045d]
+      2.20    1.1%        27.0  [compute 0e45e59e93b736e4]
+      2.09    1.1%        88.0  [compute e4576c6eca0f8ce3]
+      1.96    1.0%        40.0  [compute f8425d3c03df62a0]
+      1.96    1.0%        99.0  mesh []
+      1.94    1.0%         4.0  [compute 919d6cf07d39b9f8]
+      1.93    1.0%       422.0  [compute 6a04b371a8e26853]
+      1.91    1.0%        88.0  [compute 0709e8356abd9082]
+      1.79    0.9%         2.0  [compute 0fc1b11eb36efdb2]
+      1.74    0.9%         1.0  indirect2 [compute bba90b2f0ff2eada]
+      1.72    0.9%        26.0  [compute da1656ad2910e4c7]
+      1.71    0.9%       174.0  [compute 7de0f9db96ddd295]
+      1.70    0.9%         7.0  mesh [pixel e71c38414d58c311]
+      1.63    0.8%         1.0  indirect2 [compute 36f04a4ed0ad1d9b]
+      1.63    0.8%        25.0  [compute 9146291b38ea9ce1]
+      1.62    0.8%         1.0  [compute a1f6cdf8874960a9]
+      1.55    0.8%        69.0  mesh [pixel d42a2d8a9d2c954a]
+      1.53    0.8%        27.0  [compute 36e010b53acffd77]
+      1.52    0.8%        88.0  [compute 2666062bd7f4c95d]
+      1.42    0.7%         1.0  [compute 4e7bba07ffbe5625]
+      1.41    0.7%        28.0  [compute b3e7781d53ff8326]
+
+pass times, round 12: 32768 operations over 6 frames, 191.5 ms of operations a frame (overlapping work counts twice)
+  ms/frame   share  count/frame  pipeline
+     11.80    6.2%       227.0  [compute 512416d975ace48b]
+     11.33    5.9%         2.0  [compute fdd56d97a806bcca]
+     10.81    5.6%       223.0  mesh [pixel 7d85c9cab3c80721]
+      4.93    2.6%         0.8  indirect2 [compute 919bafe017d59512]
+      4.47    2.3%        82.0  [compute 53af89c0e1dccd2a]
+      4.34    2.3%         0.8  [vertex 7affbd5bbaa830f3, pixel 6318f669e4f17d65]
+      4.23    2.2%        44.0  indirect2 [compute 87bf9e3f2bf2f052]
+      4.16    2.2%         1.0  [compute 72f552f4553fb5f9]
+      4.05    2.1%       212.0  [vertex e38865315b050ed9, pixel 62306a1922b106e8]
+      3.88    2.0%        46.0  mesh [pixel 0612ced735800ea2]
+      3.68    1.9%        40.0  [compute 4a05640ec16718ad]
+      3.33    1.7%        50.0  mesh [pixel 62623d394268100e]
+      3.20    1.7%        38.0  [compute 24f989b98dcb03f0]
+      2.84    1.5%        22.0  [compute ebe4e53f031f5249]
+      2.84    1.5%         1.0  [compute ce684a9201818f3f]
+      2.73    1.4%        99.0  [compute e4576c6eca0f8ce3]
+      2.41    1.3%         1.0  [compute 4e7bba07ffbe5625]
+      2.41    1.3%        30.0  [compute 5b6eed17c131f881]
+      2.39    1.2%         4.0  [compute 919d6cf07d39b9f8]
+      2.37    1.2%        99.0  [compute 0709e8356abd9082]
+      2.36    1.2%         0.8  indirect2 [compute 7a071f906f98311b]
+      2.23    1.2%        45.0  [compute f8425d3c03df62a0]
+      2.14    1.1%        27.0  [compute d3e44e754b3eb6aa]
+      2.04    1.1%         0.8  [compute 627936a28dc0045d]
+      2.03    1.1%         0.8  [compute 13dfdd3b1136e407]
+      2.01    1.0%        22.5  [compute 9146291b38ea9ce1]
+      1.98    1.0%       102.2  mesh []
+      1.86    1.0%         2.0  [compute 91b10a73e48b2192]
+      1.86    1.0%       187.0  [compute 7de0f9db96ddd295]
+      1.82    0.9%         1.0  [compute 2f03a2df10503cef]
+      1.78    0.9%         5.8  mesh [pixel e71c38414d58c311]
+      1.75    0.9%        55.0  [compute c0105b973dae7e43]
+      1.69    0.9%         1.7  [compute 0fc1b11eb36efdb2]
+      1.67    0.9%       462.0  [compute 6a04b371a8e26853]
+      1.57    0.8%        27.0  [compute 36e010b53acffd77]
+      1.55    0.8%        69.0  mesh [pixel d42a2d8a9d2c954a]
+      1.44    0.8%         0.8  indirect2 [compute bba90b2f0ff2eada]
+      1.38    0.7%         0.8  [compute a1f6cdf8874960a9]
+      1.38    0.7%        23.0  [compute 098fc28e44347a00]
+      1.38    0.7%        26.0  [compute b3e7781d53ff8326]
+
+pass times, round 13: 32768 operations over 5 frames, 238.1 ms of operations a frame (overlapping work counts twice)
+  ms/frame   share  count/frame  pipeline
+     14.12    5.9%         2.4  [compute fdd56d97a806bcca]
+     13.93    5.9%       272.4  [compute 512416d975ace48b]
+     12.28    5.2%       260.2  mesh [pixel 7d85c9cab3c80721]
+      6.57    2.8%         1.0  indirect2 [compute 919bafe017d59512]
+      5.21    2.2%         1.0  [vertex 7affbd5bbaa830f3, pixel 6318f669e4f17d65]
+      5.19    2.2%         1.2  [compute 72f552f4553fb5f9]
+      5.16    2.2%        54.4  mesh [pixel 0612ced735800ea2]
+      5.07    2.1%        48.0  [compute 4a05640ec16718ad]
+      4.97    2.1%        65.4  mesh [pixel 62623d394268100e]
+      4.95    2.1%       262.4  [vertex e38865315b050ed9, pixel 62306a1922b106e8]
+      4.78    2.0%        55.0  indirect2 [compute 87bf9e3f2bf2f052]
+      4.70    2.0%        98.4  [compute 53af89c0e1dccd2a]
+      4.21    1.8%        45.6  [compute 24f989b98dcb03f0]
+      3.75    1.6%        26.4  [compute ebe4e53f031f5249]
+      3.38    1.4%       118.8  [compute e4576c6eca0f8ce3]
+      3.08    1.3%         1.2  [compute ce684a9201818f3f]
+      3.02    1.3%       118.8  [compute 0709e8356abd9082]
+      2.98    1.2%         2.4  [compute 91b10a73e48b2192]
+      2.93    1.2%         4.8  [compute 919d6cf07d39b9f8]
+      2.92    1.2%        36.0  [compute 5b6eed17c131f881]
+      2.86    1.2%         1.2  [compute 4e7bba07ffbe5625]
+      2.80    1.2%         1.0  indirect2 [compute 7a071f906f98311b]
+      2.72    1.1%       134.6  mesh []
+      2.69    1.1%        54.0  [compute f8425d3c03df62a0]
+      2.62    1.1%         1.2  [compute 13dfdd3b1136e407]
+      2.49    1.0%       554.4  [compute 6a04b371a8e26853]
+      2.42    1.0%         1.0  [compute 627936a28dc0045d]
+      2.24    0.9%       224.4  [compute 7de0f9db96ddd295]
+      2.23    0.9%        82.8  mesh [pixel d42a2d8a9d2c954a]
+      2.06    0.9%         1.2  [compute 2f03a2df10503cef]
+      2.00    0.8%         2.0  [compute 0fc1b11eb36efdb2]
+      1.99    0.8%        28.0  [compute 9146291b38ea9ce1]
+      1.97    0.8%         1.2  [compute 19e215b47ff9112a]
+      1.95    0.8%        32.4  [compute 0e45e59e93b736e4]
+      1.93    0.8%        32.4  [compute 36e010b53acffd77]
+      1.93    0.8%         1.2  [compute 9209777e8face9dd]
+      1.90    0.8%        23.0  indirect2 [compute 9f017d9011377efa]
+      1.90    0.8%         7.8  mesh [pixel e71c38414d58c311]
+      1.76    0.7%         1.0  indirect2 [compute bba90b2f0ff2eada]
+      1.71    0.7%        33.6  [compute b3e7781d53ff8326]
+
+pass times, round 1: 1505 operations over 301 frames, 4.7 ms of operations a frame (overlapping work counts twice)
+  ms/frame   share  count/frame  pipeline
+      2.60   55.2%         1.0  [compute 052a2316a03b9ba1]
+      0.94   20.0%         1.0  [vertex f7f331c8c5b3a0d8, pixel 3bfe730f7e24ee1a]
+      0.53   11.3%         1.0  [vertex d166c341988178de, pixel e370f602fa0db9b2]
+      0.39    8.3%         1.0  [vertex 80cb958cde505e15, pixel f9bf13c6c099ccec]
+      0.25    5.2%         1.0  [vertex 58d926085fca4999, pixel edc1cad8ffb79bc9]
+
+pass times, round 2: 3344 operations over 293 frames, 2.5 ms of operations a frame (overlapping work counts twice)
+  ms/frame   share  count/frame  pipeline
+      1.47   59.7%         1.0  [compute 052a2316a03b9ba1]
+      0.56   22.7%         6.4  [vertex bbc8a9d9207f6dcf, pixel 82ba5eae46a856a4]
+      0.25   10.0%         1.0  [vertex 58d926085fca4999, pixel edc1cad8ffb79bc9]
+      0.12    5.0%         0.5  [vertex 571fe570756bc393, pixel 02c6cf86ca283ce1]
+      0.03    1.3%         1.0  [vertex 5b78f46254d0a0f7, pixel 013b71326830b11b]
+      0.01    0.3%         0.0  mesh [pixel c0a7fe77b1862e10]
+      0.01    0.3%         0.6  [compute 4c0ac499ad613809]
+      0.01    0.3%         0.0  [compute 95988cc1e16f1d89]
+      0.01    0.2%         0.6  [compute a133bf0a24aff410]
+      0.00    0.2%         0.0  [compute 6c4160eab4a573bb]
+      0.00    0.1%         0.1  [vertex ea212fca1f658aef, pixel 1579833b3d76cfb1]
+      0.00    0.0%         0.1  [vertex d166c341988178de, pixel e370f602fa0db9b2]
+      0.00    0.0%         0.0  [vertex a59924ecd59ce5dd, pixel a820d0c3bdb59905]
+      0.00    0.0%         0.0  [compute 13dfdd3b1136e407]
+      0.00    0.0%         0.0  [vertex 67e814f3c3be6dac, pixel 46447d58f4954cd1]
+      0.00    0.0%         0.0  [compute dc33a831d92addd1]
+      0.00    0.0%         0.0  [compute b68f0931f1f47e61]
+
+pass times, round 3: 23025 operations over 10 frames, 113.7 ms of operations a frame (overlapping work counts twice)
+  ms/frame   share  count/frame  pipeline
+      5.16    4.5%         1.0  [vertex 7affbd5bbaa830f3, pixel 6318f669e4f17d65]
+      4.89    4.3%         1.0  [compute 72f552f4553fb5f9]
+      4.25    3.7%        12.3  [compute 9146291b38ea9ce1]
+      3.60    3.2%         1.0  indirect2 [compute 919bafe017d59512]
+      3.51    3.1%        53.4  [compute 512416d975ace48b]
+      3.50    3.1%         2.0  [compute fdd56d97a806bcca]
+      3.08    2.7%         1.1  [compute 4e7bba07ffbe5625]
+      2.92    2.6%         2.0  [compute 91b10a73e48b2192]
+      2.29    2.0%         1.1  indirect0 [vertex 167501e87c356551, pixel 144249440a4b420e]
+      2.25    2.0%         1.1  indirect2 [compute 36f04a4ed0ad1d9b]
+      2.15    1.9%         0.8  [compute 0a5ecfee6b79e13b]
+      2.01    1.8%        48.2  [compute 9e574a1f1ca33f54]
+      2.01    1.8%        24.0  [compute 24f989b98dcb03f0]
+      1.96    1.7%         2.2  [compute 0fc1b11eb36efdb2]
+      1.94    1.7%         1.1  [compute 2f03a2df10503cef]
+      1.81    1.6%         1.0  [compute 19e215b47ff9112a]
+      1.75    1.5%         1.1  [compute 13dfdd3b1136e407]
+      1.72    1.5%        73.9  mesh []
+      1.60    1.4%        34.2  [compute 3a79195f06d3ed85]
+      1.60    1.4%        74.4  [vertex 643101624bd14159, pixel f758c2f8e6b9b517]
+      1.51    1.3%         8.0  [compute 0e45e59e93b736e4]
+      1.50    1.3%        18.4  [compute 4a05640ec16718ad]
+      1.42    1.3%         0.8  [compute 627936a28dc0045d]
+      1.40    1.2%         1.0  indirect2 [compute bba90b2f0ff2eada]
+      1.28    1.1%        13.5  [compute 5b6eed17c131f881]
+      1.22    1.1%         1.0  [compute 9938c251a313fe28]
+      1.21    1.1%        35.0  [compute 12eae112b559091c]
+      1.06    0.9%        96.8  [compute e30970f1727063fd]
+      0.94    0.8%        18.9  [compute b2b782b5d732607d]
+      0.92    0.8%         8.1  [compute ebe4e53f031f5249]
+      0.90    0.8%         0.4  [compute 2c21eabe9e9c0bd4]
+      0.86    0.8%         1.7  [compute deec5fb86d9cc5f3]
+      0.85    0.7%         1.0  [compute ce684a9201818f3f]
+      0.83    0.7%         1.0  indirect2 [compute ce30cb330ef34306]
+      0.82    0.7%         1.1  [compute cf7a9d328289d2a8]
+      0.81    0.7%        13.0  [compute 36e010b53acffd77]
+      0.80    0.7%        20.5  [compute da1656ad2910e4c7]
+      0.79    0.7%        22.5  mesh [pixel 94d281151ca58b4f]
+      0.78    0.7%        10.1  indirect2 [compute 87bf9e3f2bf2f052]
+      0.71    0.6%         1.0  [compute 1c4b3c0547e3e6fa]
+
+pass times, round 4: 1203 operations over 175 frames, 0.2 ms of operations a frame (overlapping work counts twice)
+  ms/frame   share  count/frame  pipeline
+      0.19   79.0%         2.0  [vertex dfafaf385b2f94e8, pixel 06295fb1d1aefb78]
+      0.02    7.7%         3.0  [vertex d166c341988178de, pixel e370f602fa0db9b2]
+      0.01    4.6%         0.1  [compute 95988cc1e16f1d89]
+      0.01    3.4%         0.0  [compute 6c4160eab4a573bb]
+      0.01    2.7%         1.0  [vertex d5b1bcfe40fd84b2, pixel fb0b42420f99e5e7]
+      0.00    1.8%         0.7  [vertex 67e814f3c3be6dac, pixel 46447d58f4954cd1]
+      0.00    0.5%         0.0  mesh [pixel c0a7fe77b1862e10]
+      0.00    0.2%         0.0  [compute 13dfdd3b1136e407]
+      0.00    0.1%         0.0  [compute dc33a831d92addd1]
+      0.00    0.0%         0.0  [compute b68f0931f1f47e61]
+
+pass times, round 5: 1582 operations over 197 frames, 0.4 ms of operations a frame (overlapping work counts twice)
+  ms/frame   share  count/frame  pipeline
+      0.19   45.4%         2.0  [vertex dfafaf385b2f94e8, pixel 06295fb1d1aefb78]
+      0.09   21.5%         0.1  mesh [pixel c0a7fe77b1862e10]
+      0.06   13.5%         0.7  [compute 95988cc1e16f1d89]
+      0.02    5.4%         0.1  [compute 88994c3496045f51]
+      0.02    4.5%         0.3  [compute 4e296b1885c37b29]
+      0.02    3.7%         2.5  [vertex d166c341988178de, pixel e370f602fa0db9b2]
+      0.01    1.5%         1.0  [vertex 67e814f3c3be6dac, pixel 46447d58f4954cd1]
+      0.01    1.5%         0.2  [compute ba2ea928faffd2b0]
+      0.01    1.3%         0.8  [vertex d5b1bcfe40fd84b2, pixel fb0b42420f99e5e7]
+      0.00    0.7%         0.0  [vertex 089d6271be6650ef, pixel 280967ad158cee0b]
+      0.00    0.5%         0.1  [compute 6c4160eab4a573bb]
+      0.00    0.3%         0.1  [compute 13dfdd3b1136e407]
+      0.00    0.2%         0.0  [vertex 089d6271be6650ef, pixel fcee612943c008e0]
+
+pass times, round 6: 32768 operations over 9 frames, 166.5 ms of operations a frame (overlapping work counts twice)
+  ms/frame   share  count/frame  pipeline
+      9.49    5.7%       186.3  [compute 512416d975ace48b]
+      6.62    4.0%         2.0  [compute fdd56d97a806bcca]
+      5.06    3.0%         1.0  [vertex 7affbd5bbaa830f3, pixel 6318f669e4f17d65]
+      4.97    3.0%        43.7  [compute 4a05640ec16718ad]
+      4.71    2.8%         1.0  [compute 72f552f4553fb5f9]
+      4.47    2.7%         2.0  [compute 91b10a73e48b2192]
+      3.77    2.3%        83.4  [compute 3a79195f06d3ed85]
+      3.24    1.9%        34.0  [compute 5b6eed17c131f881]
+      3.11    1.9%        38.6  [compute 24f989b98dcb03f0]
+      2.99    1.8%         1.0  indirect0 [vertex 167501e87c356551, pixel 144249440a4b420e]
+      2.58    1.5%        28.7  [compute 0e45e59e93b736e4]
+      2.54    1.5%       146.0  [vertex 643101624bd14159, pixel f758c2f8e6b9b517]
+      2.54    1.5%         1.1  indirect2 [compute ce30cb330ef34306]
+      2.46    1.5%        33.7  [compute d3e44e754b3eb6aa]
+      2.39    1.4%         1.0  [compute 4e7bba07ffbe5625]
+      2.31    1.4%        14.6  [compute 9146291b38ea9ce1]
+      2.31    1.4%        11.4  [compute a1f6cdf8874960a9]
+      2.22    1.3%        57.3  [compute 12eae112b559091c]
+      2.07    1.2%         1.0  indirect2 [compute 36f04a4ed0ad1d9b]
+      2.04    1.2%        17.8  indirect2 [compute 87bf9e3f2bf2f052]
+      1.91    1.1%        29.6  [compute 098fc28e44347a00]
+      1.78    1.1%         1.0  [compute 9209777e8face9dd]
+      1.69    1.0%        14.4  [compute ebe4e53f031f5249]
+      1.69    1.0%        80.4  mesh []
+      1.60    1.0%        45.8  [compute b2b782b5d732607d]
+      1.60    1.0%         2.0  [compute 0b5f4364e06ab9c9]
+      1.59    1.0%         1.0  [compute 1c4b3c0547e3e6fa]
+      1.51    0.9%       119.3  [compute b6df66af105d8b2d]
+      1.49    0.9%        37.6  [compute da1656ad2910e4c7]
+      1.46    0.9%        13.3  indirect2 [compute 9f017d9011377efa]
+      1.42    0.9%        23.9  [compute 36e010b53acffd77]
+      1.41    0.8%         2.0  [compute 422b8982321f5205]
+      1.38    0.8%        36.4  mesh [pixel 7d85c9cab3c80721]
+      1.32    0.8%         1.6  [compute 0072b04d27519162]
+      1.31    0.8%         1.0  [compute 2f03a2df10503cef]
+      1.31    0.8%         3.4  [compute 13dfdd3b1136e407]
+      1.29    0.8%        28.3  [compute b3e7781d53ff8326]
+      1.28    0.8%         1.0  [compute 627936a28dc0045d]
+      1.25    0.8%        43.9  [compute 1ea7e2dbf731c8dc]
+      1.19    0.7%         1.6  [compute 26b28a692f100627]
+
+pass times, round 7: 32768 operations over 8 frames, 190.6 ms of operations a frame (overlapping work counts twice)
+  ms/frame   share  count/frame  pipeline
+     15.12    7.9%       283.2  [compute 512416d975ace48b]
+      8.68    4.6%         2.2  [compute fdd56d97a806bcca]
+      6.57    3.4%         1.2  [vertex 7affbd5bbaa830f3, pixel 6318f669e4f17d65]
+      6.19    3.2%         1.2  [compute 72f552f4553fb5f9]
+      5.15    2.7%        46.1  [compute 4a05640ec16718ad]
+      4.75    2.5%         2.2  [compute 91b10a73e48b2192]
+      4.14    2.2%        17.4  [compute 9146291b38ea9ce1]
+      3.89    2.0%        71.0  [compute 3a79195f06d3ed85]
+      3.82    2.0%        46.0  [compute 24f989b98dcb03f0]
+      3.66    1.9%        12.5  [compute a1f6cdf8874960a9]
+      3.49    1.8%         1.2  [compute 4e7bba07ffbe5625]
+      3.34    1.8%        37.1  [compute 5b6eed17c131f881]
+      3.19    1.7%         1.2  indirect0 [vertex 167501e87c356551, pixel 144249440a4b420e]
+      3.12    1.6%        25.0  [compute ebe4e53f031f5249]
+      3.10    1.6%       183.4  [vertex 643101624bd14159, pixel f758c2f8e6b9b517]
+      2.98    1.6%         6.2  [compute 919d6cf07d39b9f8]
+      2.96    1.6%         1.2  [compute 13dfdd3b1136e407]
+      2.90    1.5%         1.2  indirect2 [compute 919bafe017d59512]
+      2.62    1.4%         1.2  [compute 627936a28dc0045d]
+      2.56    1.3%        36.0  [compute 0e45e59e93b736e4]
+      2.52    1.3%         2.5  [compute 0fc1b11eb36efdb2]
+      2.51    1.3%        20.0  indirect2 [compute 87bf9e3f2bf2f052]
+      2.45    1.3%        34.9  [compute d3e44e754b3eb6aa]
+      2.45    1.3%         1.2  [compute 2f03a2df10503cef]
+      2.27    1.2%        61.4  [compute 12eae112b559091c]
+      2.21    1.2%         1.2  indirect2 [compute 36f04a4ed0ad1d9b]
+      2.09    1.1%        31.5  [compute 098fc28e44347a00]
+      2.02    1.1%        33.8  [compute 36e010b53acffd77]
+      1.93    1.0%         1.2  indirect2 [compute bba90b2f0ff2eada]
+      1.89    1.0%         1.1  [compute 9209777e8face9dd]
+      1.73    0.9%        14.5  indirect2 [compute 9f017d9011377efa]
+      1.72    0.9%         1.1  [compute 1c4b3c0547e3e6fa]
+      1.64    0.9%       130.5  [compute b6df66af105d8b2d]
+      1.63    0.9%        69.8  mesh []
+      1.60    0.8%        46.0  [compute da1656ad2910e4c7]
+      1.50    0.8%        30.6  mesh [pixel 7d85c9cab3c80721]
+      1.48    0.8%         1.2  indirect2 [compute 7a071f906f98311b]
+      1.45    0.8%        31.5  [compute b3e7781d53ff8326]
+      1.37    0.7%        46.1  [compute 1ea7e2dbf731c8dc]
+      1.25    0.7%        33.9  [compute b2b782b5d732607d]
+
+pass times, round 8: 32768 operations over 8 frames, 185.0 ms of operations a frame (overlapping work counts twice)
+  ms/frame   share  count/frame  pipeline
+     11.60    6.3%         2.1  [compute fdd56d97a806bcca]
+     10.81    5.8%       199.9  [compute 512416d975ace48b]
+     10.81    5.8%       213.2  mesh [pixel 7d85c9cab3c80721]
+      5.41    2.9%         1.0  indirect2 [compute 919bafe017d59512]
+      5.23    2.8%         1.0  [vertex 7affbd5bbaa830f3, pixel 6318f669e4f17d65]
+      4.66    2.5%        45.8  mesh [pixel 0612ced735800ea2]
+      4.38    2.4%       231.4  [vertex e38865315b050ed9, pixel 62306a1922b106e8]
+      4.21    2.3%         1.0  [compute 72f552f4553fb5f9]
+      4.21    2.3%        49.2  [compute 4a05640ec16718ad]
+      4.06    2.2%         2.2  [compute 91b10a73e48b2192]
+      3.86    2.1%        43.8  indirect2 [compute 87bf9e3f2bf2f052]
+      3.43    1.9%        35.8  [compute 5b6eed17c131f881]
+      2.91    1.6%         1.0  indirect2 [compute 7a071f906f98311b]
+      2.77    1.5%         1.0  [compute 13dfdd3b1136e407]
+      2.67    1.4%        73.1  [compute 53af89c0e1dccd2a]
+      2.57    1.4%        30.4  [compute 24f989b98dcb03f0]
+      2.44    1.3%         1.0  [compute 4e7bba07ffbe5625]
+      2.39    1.3%        34.9  mesh [pixel 62623d394268100e]
+      2.33    1.3%         1.0  [compute 627936a28dc0045d]
+      2.24    1.2%        29.2  [compute 098fc28e44347a00]
+      2.18    1.2%       110.4  mesh []
+      2.16    1.2%        24.5  [compute 0e45e59e93b736e4]
+      2.02    1.1%         5.0  [compute 919d6cf07d39b9f8]
+      1.93    1.0%         2.0  [compute 0fc1b11eb36efdb2]
+      1.92    1.0%         1.0  [compute 2f03a2df10503cef]
+      1.89    1.0%         1.0  indirect2 [compute bba90b2f0ff2eada]
+      1.82    1.0%        14.6  [compute ebe4e53f031f5249]
+      1.75    0.9%         1.0  indirect2 [compute 36f04a4ed0ad1d9b]
+      1.73    0.9%         1.1  [compute ce684a9201818f3f]
+      1.60    0.9%        18.8  indirect2 [compute 9f017d9011377efa]
+      1.58    0.9%        73.5  mesh [pixel d42a2d8a9d2c954a]
+      1.57    0.9%        22.1  [compute 36e010b53acffd77]
+      1.57    0.8%        47.0  [compute 1ea7e2dbf731c8dc]
+      1.57    0.8%        59.6  [compute c0105b973dae7e43]
+      1.55    0.8%        30.4  [compute 3a79195f06d3ed85]
+      1.52    0.8%        33.8  [compute 12eae112b559091c]
+      1.52    0.8%        30.1  [compute b3e7781d53ff8326]
+      1.49    0.8%         1.1  [compute 9209777e8face9dd]
+      1.43    0.8%        22.2  [compute d3e44e754b3eb6aa]
+      1.41    0.8%         2.2  indirect2 [compute 0452fc2d2e2fc4c3]
+
+pass times, round 9: 32768 operations over 8 frames, 232.8 ms of operations a frame (overlapping work counts twice)
+  ms/frame   share  count/frame  pipeline
+     20.56    8.8%       220.0  mesh [pixel 7d85c9cab3c80721]
+     13.17    5.7%         2.2  [compute fdd56d97a806bcca]
+     12.86    5.5%       204.1  [compute 512416d975ace48b]
+     10.12    4.3%        41.0  indirect2 [compute 87bf9e3f2bf2f052]
+      8.75    3.8%        46.0  mesh [pixel 0612ced735800ea2]
+      6.57    2.8%         1.0  indirect2 [compute 919bafe017d59512]
+      5.16    2.2%         1.0  [vertex 7affbd5bbaa830f3, pixel 6318f669e4f17d65]
+      5.00    2.1%        45.0  [compute 4a05640ec16718ad]
+      4.68    2.0%       206.1  [vertex e38865315b050ed9, pixel 62306a1922b106e8]
+      3.91    1.7%        96.9  mesh []
+      3.75    1.6%        32.6  [compute 24f989b98dcb03f0]
+      3.72    1.6%        37.0  mesh [pixel 38122433cfcd8195]
+      3.63    1.6%        33.0  mesh [pixel 62623d394268100e]
+      3.19    1.4%         1.0  indirect2 [compute 7a071f906f98311b]
+      3.15    1.4%         2.0  [compute 0fc1b11eb36efdb2]
+      3.11    1.3%        33.8  [compute 5b6eed17c131f881]
+      2.93    1.3%        68.6  [compute 53af89c0e1dccd2a]
+      2.83    1.2%        25.9  [compute 3a79195f06d3ed85]
+      2.81    1.2%         5.0  [compute 919d6cf07d39b9f8]
+      2.67    1.1%         1.1  [compute ce684a9201818f3f]
+      2.58    1.1%         1.0  [compute 72f552f4553fb5f9]
+      2.54    1.1%         1.0  [compute 13dfdd3b1136e407]
+      2.53    1.1%         1.0  [compute 627936a28dc0045d]
+      2.48    1.1%         1.0  [compute a1f6cdf8874960a9]
+      2.37    1.0%         1.0  indirect2 [compute bba90b2f0ff2eada]
+      2.31    1.0%        23.8  [compute 9146291b38ea9ce1]
+      2.12    0.9%        29.6  [compute b3e7781d53ff8326]
+      2.07    0.9%        32.6  [compute 12eae112b559091c]
+      1.99    0.9%         1.0  indirect2 [compute 36f04a4ed0ad1d9b]
+      1.97    0.8%         2.0  mesh [pixel b556dd95c6d849ca]
+      1.91    0.8%         1.1  [compute 9209777e8face9dd]
+      1.90    0.8%        25.9  [compute 098fc28e44347a00]
+      1.89    0.8%        23.6  [compute 36e010b53acffd77]
+      1.84    0.8%        14.4  [compute ebe4e53f031f5249]
+      1.78    0.8%         1.0  [compute df11dcd012cd7382]
+      1.76    0.8%         4.0  mesh [pixel e71c38414d58c311]
+      1.72    0.7%        76.8  mesh [pixel d42a2d8a9d2c954a]
+      1.72    0.7%         3.0  mesh [pixel 78732541a0385b9a]
+      1.68    0.7%        21.5  indirect2 [compute 9f017d9011377efa]
+      1.68    0.7%         1.1  [compute 1c4b3c0547e3e6fa]
+
+pass times, round 1: 0 operations over 1 frames, 0.0 ms of operations a frame (overlapping work counts twice)
+  ms/frame   share  count/frame  pipeline
+
+pass times, round 2: 0 operations over 1 frames, 0.0 ms of operations a frame (overlapping work counts twice)
+  ms/frame   share  count/frame  pipeline
+
+pass times, round 3: 0 operations over 1 frames, 0.0 ms of operations a frame (overlapping work counts twice)
+  ms/frame   share  count/frame  pipeline
+
+pass times, round 4: 0 operations over 1 frames, 0.0 ms of operations a frame (overlapping work counts twice)
+  ms/frame   share  count/frame  pipeline
+
+pass times, round 5: 0 operations over 1 frames, 0.0 ms of operations a frame (overlapping work counts twice)
+  ms/frame   share  count/frame  pipeline
+
+pass times, round 6: 0 operations over 1 frames, 0.0 ms of operations a frame (overlapping work counts twice)
+  ms/frame   share  count/frame  pipeline
+
+pass times, round 7: 0 operations over 1 frames, 0.0 ms of operations a frame (overlapping work counts twice)
+  ms/frame   share  count/frame  pipeline
+
+pass times, round 8: 0 operations over 1 frames, 0.0 ms of operations a frame (overlapping work counts twice)
+  ms/frame   share  count/frame  pipeline
+
+pass times, round 9: 0 operations over 1 frames, 0.0 ms of operations a frame (overlapping work counts twice)
+  ms/frame   share  count/frame  pipeline
+
+pass times, round 10: 0 operations over 1 frames, 0.0 ms of operations a frame (overlapping work counts twice)
+  ms/frame   share  count/frame  pipeline
+
+pass times, round 11: 0 operations over 1 frames, 0.0 ms of operations a frame (overlapping work counts twice)
+  ms/frame   share  count/frame  pipeline
+
+pass times, round 12: 0 operations over 1 frames, 0.0 ms of operations a frame (overlapping work counts twice)
+  ms/frame   share  count/frame  pipeline
+
+pass times, round 13: 0 operations over 1 frames, 0.0 ms of operations a frame (overlapping work counts twice)
+  ms/frame   share  count/frame  pipeline
+
+pass times, round 14: 0 operations over 1 frames, 0.0 ms of operations a frame (overlapping work counts twice)
+  ms/frame   share  count/frame  pipeline
+
+pass times, round 15: 0 operations over 1 frames, 0.0 ms of operations a frame (overlapping work counts twice)
+  ms/frame   share  count/frame  pipeline
+
+pass times, round 16: 0 operations over 1 frames, 0.0 ms of operations a frame (overlapping work counts twice)
+  ms/frame   share  count/frame  pipeline
+
+pass times, round 17: 0 operations over 1 frames, 0.0 ms of operations a frame (overlapping work counts twice)
+  ms/frame   share  count/frame  pipeline
+
+pass times, round 18: 0 operations over 1 frames, 0.0 ms of operations a frame (overlapping work counts twice)
+  ms/frame   share  count/frame  pipeline
+
+pass times, round 19: 0 operations over 1 frames, 0.0 ms of operations a frame (overlapping work counts twice)
+  ms/frame   share  count/frame  pipeline
+
+pass times, round 20: 0 operations over 1 frames, 0.0 ms of operations a frame (overlapping work counts twice)
+  ms/frame   share  count/frame  pipeline
+
+pass times, round 21: 0 operations over 1 frames, 0.0 ms of operations a frame (overlapping work counts twice)
+  ms/frame   share  count/frame  pipeline
+
+pass times, round 22: 0 operations over 1 frames, 0.0 ms of operations a frame (overlapping work counts twice)
+  ms/frame   share  count/frame  pipeline
+
+pass times, round 23: 0 operations over 1 frames, 0.0 ms of operations a frame (overlapping work counts twice)
+  ms/frame   share  count/frame  pipeline
+
+pass times, round 24: 0 operations over 1 frames, 0.0 ms of operations a frame (overlapping work counts twice)
+  ms/frame   share  count/frame  pipeline
+
+pass times, round 25: 0 operations over 1 frames, 0.0 ms of operations a frame (overlapping work counts twice)
+  ms/frame   share  count/frame  pipeline
+
+pass times, round 26: 0 operations over 1 frames, 0.0 ms of operations a frame (overlapping work counts twice)
+  ms/frame   share  count/frame  pipeline
+
+pass times, round 27: 0 operations over 1 frames, 0.0 ms of operations a frame (overlapping work counts twice)
+  ms/frame   share  count/frame  pipeline
+
+pass times, round 28: 0 operations over 1 frames, 0.0 ms of operations a frame (overlapping work counts twice)
+  ms/frame   share  count/frame  pipeline
+
+pass times, round 29: 0 operations over 1 frames, 0.0 ms of operations a frame (overlapping work counts twice)
+  ms/frame   share  count/frame  pipeline
+
+pass times, round 30: 0 operations over 1 frames, 0.0 ms of operations a frame (overlapping work counts twice)
+  ms/frame   share  count/frame  pipeline
+
+pass times, round 31: 0 operations over 1 frames, 0.0 ms of operations a frame (overlapping work counts twice)
+  ms/frame   share  count/frame  pipeline
+
+pass times, round 32: 0 operations over 1 frames, 0.0 ms of operations a frame (overlapping work counts twice)
+  ms/frame   share  count/frame  pipeline
+
+pass times, round 33: 0 operations over 1 frames, 0.0 ms of operations a frame (overlapping work counts twice)
+  ms/frame   share  count/frame  pipeline
+
+pass times, round 34: 0 operations over 1 frames, 0.0 ms of operations a frame (overlapping work counts twice)
+  ms/frame   share  count/frame  pipeline
+
+pass times, round 35: 0 operations over 1 frames, 0.0 ms of operations a frame (overlapping work counts twice)
+  ms/frame   share  count/frame  pipeline
+
+pass times, round 36: 0 operations over 1 frames, 0.0 ms of operations a frame (overlapping work counts twice)
+  ms/frame   share  count/frame  pipeline
+
+pass times, round 37: 0 operations over 1 frames, 0.0 ms of operations a frame (overlapping work counts twice)
+  ms/frame   share  count/frame  pipeline
+
+pass times, round 38: 0 operations over 1 frames, 0.0 ms of operations a frame (overlapping work counts twice)
+  ms/frame   share  count/frame  pipeline
+
+pass times, round 39: 0 operations over 1 frames, 0.0 ms of operations a frame (overlapping work counts twice)
+  ms/frame   share  count/frame  pipeline
+
+pass times, round 1: 0 operations over 1 frames, 0.0 ms of operations a frame (overlapping work counts twice)
+  ms/frame   share  count/frame  pipeline
+
+pass times, round 2: 0 operations over 1 frames, 0.0 ms of operations a frame (overlapping work counts twice)
+  ms/frame   share  count/frame  pipeline
+
+pass times, round 3: 0 operations over 1 frames, 0.0 ms of operations a frame (overlapping work counts twice)
+  ms/frame   share  count/frame  pipeline
+
+pass times, round 4: 0 operations over 1 frames, 0.0 ms of operations a frame (overlapping work counts twice)
+  ms/frame   share  count/frame  pipeline
+
+pass times, round 5: 0 operations over 1 frames, 0.0 ms of operations a frame (overlapping work counts twice)
+  ms/frame   share  count/frame  pipeline
+
+pass times, round 6: 0 operations over 1 frames, 0.0 ms of operations a frame (overlapping work counts twice)
+  ms/frame   share  count/frame  pipeline
+
+pass times, round 7: 0 operations over 1 frames, 0.0 ms of operations a frame (overlapping work counts twice)
+  ms/frame   share  count/frame  pipeline
+
+pass times, round 8: 0 operations over 1 frames, 0.0 ms of operations a frame (overlapping work counts twice)
+  ms/frame   share  count/frame  pipeline
+
